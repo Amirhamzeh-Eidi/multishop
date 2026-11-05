@@ -1,5 +1,6 @@
 from django.shortcuts import render
-
+from . import models
+from django.views.generic import DetailView
 # Create your views here.
 class ProductDetailView(DetailView):
     model = models.Product

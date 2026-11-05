@@ -36,12 +36,6 @@ class Product(models.Model):
         super().save(*args, **kwargs)
     def __str__(self):
         return self.name
-
-class Attribute(models.Model):
-    name = models.CharField(max_length=30)
-    
-    def __str__(self):
-        return self.name
 class AttributeValue(models.Model):
     attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE, related_name="values")
     value = models.CharField(max_length=50)
@@ -72,21 +66,42 @@ class ProductVariantAttribute(models.Model):
         related_name="variant_attributes",
     )
 
-    value = models.ForeignKey(
-        AttributeValue,
-        on_delete=models.CASCADE,
+    attribute = models.ForeignKey(
+        Attribute,
+        on_delete=models.PROTECT,
         related_name="variant_attributes",
     )
-    attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE, related_name="variants", blank=True, null=True, editable=False)
+
+    value = models.ForeignKey(AttributeValue, on_delete=models.PROTECT,)
+
+    def clean(self):
+        super().clean()
+
+        if not self.variant_id or not self.attribute_id:
+            return
+
+        product = self.variant.product
+
+        if not product.attributes.filter(pk=self.attribute_id).exists():
+            raise ValidationError({
+                "attribute": "this attribute does not exist for this product",
+            })
+        if self.value.attribute != self.attribute:
+            raise ValidationError({"value": "this value does not match for this attribute"})
     def save(self, *args, **kwargs):
-        self.attribute = self.value.attribute
+        self.full_clean()
         super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.attribute.name}: {self.value}"
+
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["variant", "value"], name="unique_variant_value"),
-            models.UniqueConstraint(fields=[ "variant","attribute"], name="unique_variant_attribute")
+            models.UniqueConstraint(
+                fields=["variant", "attribute"],
+                name="unique_variant_attribute",
+            )
         ]
-
 class ProductImage(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
     image = models.ImageField(upload_to="product/img/products")
