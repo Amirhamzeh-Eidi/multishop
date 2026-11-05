@@ -14,6 +14,12 @@ class Brand(models.Model):
     def save(self, *args, **kwargs):
         self.slug = slugify(self.name)
         super().save(*args, **kwargs)
+class Attribute(models.Model):
+    name = models.CharField(max_length=30)
+
+    def __str__(self):
+        return self.name
+
 
 class Product(models.Model):
     name = models.CharField(max_length=30)
@@ -23,20 +29,19 @@ class Product(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     slug = models.SlugField(blank=True, unique=True)
     is_active = models.BooleanField(default=True)
+    attributes = models.ManyToManyField(Attribute, blank=True)
     brand = models.ForeignKey(Brand, related_name="products", on_delete=models.SET_NULL, blank=True, null=True)
     def save(self, *args, **kwargs):
         self.slug = slugify(self.name)
         super().save(*args, **kwargs)
-    
     def __str__(self):
         return self.name
-    
+
 class Attribute(models.Model):
     name = models.CharField(max_length=30)
     
     def __str__(self):
         return self.name
-    
 class AttributeValue(models.Model):
     attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE, related_name="values")
     value = models.CharField(max_length=50)
