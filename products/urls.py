@@ -4,4 +4,5 @@ app_name = "products"
 
 urlpatterns = [
     path("<slug:slug>", views.ProductDetailView.as_view(), name="product_detail"),
+    path("add-review/<slug:slug>", views.AddReviewView.as_view(), name="add_review")
 ]
