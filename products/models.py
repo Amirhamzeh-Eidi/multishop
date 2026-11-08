@@ -1,6 +1,7 @@
 from django.db import models
 from django.template.defaultfilters import slugify 
 from django.core.exceptions import ValidationError
+from accounts.models import User
 # Create your models here.
 
 class Brand(models.Model):
@@ -128,7 +129,7 @@ class ProductInformation(models.Model):
         return self.name
 
 class ProductInformationValue(models.Model):
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="informations")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="information")
     information = models.ForeignKey(ProductInformation, on_delete=models.CASCADE, related_name="values")
     value = models.CharField(max_length=30)
     
@@ -143,3 +144,15 @@ class ProductInformationValue(models.Model):
             )
         ]
 
+class Review(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="reviews")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="reviews")
+    parent_review = models.ForeignKey("Review", on_delete=models.CASCADE, related_name="reviews", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    body = models.TextField(null=True, blank=True)
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.product.name} - {self.user} - {self.parent_review}"
