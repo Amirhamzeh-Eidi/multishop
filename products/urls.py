@@ -3,6 +3,7 @@ from . import views
 app_name = "products"
 
 urlpatterns = [
-    path("<slug:slug>", views.ProductDetailView.as_view(), name="product_detail"),
-    path("add-review/<slug:slug>", views.AddReviewView.as_view(), name="add_review")
+    path("<slug:slug>/", views.ProductDetailView.as_view(), name="product_detail"),
+    path("add-review/<slug:slug>/", views.AddReviewView.as_view(), name="add_review"),
+    path("variant/<slug:slug>/", views.variant_detail, name="variant_detail"),
 ]

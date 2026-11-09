@@ -1,6 +1,5 @@
+from django.http.response import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
-
-from accounts.models import User
 from . import models
 from django.views.generic import DetailView
 from django.views import View
@@ -64,4 +63,60 @@ class AddReviewView(View):
             return redirect("products:product_detail", slug=slug)
         else:
             return redirect("products:product_detail", slug=slug)
+def variant_detail(request, slug):
+    if request.method == "GET":
+        product = get_object_or_404(
+            models.Product,
+            slug=slug
+        )
+
+        attributes = product.attributes.all()
+
+        selected_attributes = {}
+
+        for attribute in attributes:
+
+            value_id = request.GET.get(
+                f"attribute_{attribute.id}"
+            )
+
+            if not value_id or not value_id.isdigit():
+                return JsonResponse({"available": False})
+
+            value_exists = models.AttributeValue.objects.filter(
+                pk=value_id,
+                attribute=attribute
+            ).exists()
+
+            if not value_exists:
+                return JsonResponse({
+                    "available": False
+                })
+
+            selected_attributes[attribute.id] = int(value_id)
+
+        # دریافت واریانت های محصول
+        variants = models.ProductVariant.objects.filter(
+            product=product
+        ).prefetch_related("variant_attributes")
+
+        for variant in variants:
+            variant_attributes = {
+                item.attribute_id: item.value_id
+                for item in variant.variant_attributes.all()
+            }
+
+            if variant_attributes == selected_attributes:
+                return JsonResponse({
+                    "available": True,
+                    "stock": variant.stock,
+                    "price": variant.price,
+                    "variant_id": variant.id
+                })
+        return JsonResponse({
+            "available": False
+        })
+    else:
+        return redirect("products:product_detail", slug=slug)
+
 
