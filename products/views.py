@@ -10,19 +10,43 @@ class ProductDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        attributes = {}
+
         product = self.object
-        variants = product.variants.all()
+
+        attributes = {}
+
+        variants = product.variants.prefetch_related(
+            "variant_attributes__attribute",
+            "variant_attributes__value"
+        )
+
         for variant in variants:
+
             for variant_attribute in variant.variant_attributes.all():
-                if attributes.get(variant_attribute.attribute.name):
-                    if not variant_attribute.value.value in attributes[variant_attribute.attribute.name]:
-                        attributes[variant_attribute.attribute.name].append(variant_attribute.value.value)
-                else:
-                    attributes[variant_attribute.attribute.name] = [variant_attribute.value.value]
+
+                attribute = variant_attribute.attribute
+                value = variant_attribute.value
+
+                if attribute.id not in attributes:
+                    attributes[attribute.id] = {
+                        "name": attribute.name,
+                        "values": []
+                    }
+
+                if not any(
+                    item["id"] == value.id
+                    for item in attributes[attribute.id]["values"]
+                ):
+                    attributes[attribute.id]["values"].append({
+                        "id": value.id,
+                        "value": value.value
+                    })
+
         context["attributes"] = attributes
+
         reviews = product.reviews.all().prefetch_related("parent_review")
         context["reviews"] = reviews
+
         return context
 
 class AddReviewView(View):
