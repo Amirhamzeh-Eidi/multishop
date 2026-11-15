@@ -1,11 +1,7 @@
-from itertools import product
-from typing import Any
-from urllib import request
 
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Prefetch, Exists, OuterRef
-from django.contrib.contenttypes import prefetch
 from django.db.models import Min, Max
-from django.http import HttpRequest, HttpResponse
 from django.http.response import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from . import models
@@ -51,12 +47,19 @@ class ProductDetailView(DetailView):
 
         context["attributes"] = attributes
 
-        reviews = product.reviews.all().prefetch_related("parent_review")
+        reviews = product.reviews.filter(
+            parent_review__isnull=True
+        ).order_by("-created_at").prefetch_related(
+            Prefetch(
+                "reviews",
+                queryset=models.Review.objects.order_by("created_at")
+            )
+        )
         context["reviews"] = reviews
 
         return context
 
-class AddReviewView(View):
+class AddReviewView(LoginRequiredMixin, View):
     def post(self, request, slug, *args, **kwargs):
         product = get_object_or_404(models.Product, slug=slug)
         review_id = request.POST.get("review_id")
