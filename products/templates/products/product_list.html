@@ -1,0 +1,416 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block main %}
+<div class="container-fluid">
+    <div class="row px-xl-5">
+        <div class="col-12">
+            <nav class="breadcrumb bg-light mb-30">
+                <a class="breadcrumb-item text-dark" href="#">Home</a>
+                <a class="breadcrumb-item text-dark" href="#">Shop</a>
+                <span class="breadcrumb-item active">Shop List</span>
+            </nav>
+        </div>
+    </div>
+</div>
+<div class="container-fluid">
+        <div class="row px-xl-5">
+            <!-- Shop Sidebar Start -->
+            <div class="col-lg-3 col-md-4">
+                <form method="get" >
+                {% for key, values in request.GET.lists %}
+                    {% if key != 'min_price' and key != 'max_price' and not key|slice:":10" == 'attribute_' %}
+                        {% for value in values %}
+                            <input type="hidden" name="{{ key }}" value="{{ value }}">
+                        {% endfor %}
+                    {% endif %}
+                {% endfor %}
+                    <h5 class="section-title position-relative text-uppercase mb-3">
+                        <button class="btn btn-light w-100 text-left"
+                                type="button"
+                                data-toggle="collapse"
+                                data-target="#price-filter">
+                            Filter by price
+                            <i class="fa fa-chevron-down float-right"></i>
+                        </button>
+                    </h5>
+                    <div class="collapse" id="price-filter">
+                        <div class="bg-light p-4 mb-30">
+                                <div class="price-filter">
+                                    <div class="range-slider">
+                                        <div class="slider-track"></div>
+                                        <div class="slider-fill" id="slider-fill"></div>
+
+                                        <input type="range" id="min-price"
+                                               min="{{ min_price }}" max="{{ max_price }}" name="min_price" value="{% if request.GET.min_price %}{{ request.GET.min_price }}{% else %}{{ min_price }}{% endif %}">
+
+                                        <input type="range" id="max-price"
+                                               min="{{ min_price }}" max="{{ max_price }}" name="max_price" value="{% if request.GET.max_price %}{{ request.GET.max_price }}{% else %}{{ max_price }}{% endif %}">
+                                    </div>
+
+                                    <div class="d-flex justify-content-between mt-3">
+                                        <span id="min-value"></span>
+                                        <span id="max-value"></span>
+                                    </div>
+                                </div>
+                        </div>
+                    </div>
+
+                    {% for attribute in attributes %}
+                    <h5 class="section-title position-relative text-uppercase mb-3">
+                        <button class="btn btn-light w-100 text-left"
+                                type="button"
+                                data-toggle="collapse"
+                                data-target="#{{ attribute.name }}-filter">
+                            Filter by {{ attribute.name }}
+                            <i class="fa fa-chevron-down float-right"></i>
+                        </button>
+                    </h5>
+                    <div class="collapse" id="{{ attribute.name }}-filter">
+                        <div class="bg-light p-4 mb-30">
+                            {% for value in attribute.values %}
+                            <div class="custom-control custom-checkbox d-flex align-items-center justify-content-between mb-3">
+                                <input type="checkbox" name="attribute_{{ attribute.id }}" value="{{ value.id }}" class="custom-control-input" id="{{ attribute.name }}-{{ value.id }}" {% if value.id in selected_values %}checked{% endif %}>
+                                <label class="custom-control-label" for="{{ attribute.name }}-{{ value.id }}">{{ value.name }}</label>
+    {#                            <span class="badge border font-weight-normal">150</span>#}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    <button type="submit" id="apply-price"
+                            class="btn btn-primary m-3">
+                        Apply Filter
+                    </button>
+                </form>
+
+            </div>
+
+            <!-- Shop Sidebar End -->
+
+
+            <!-- Shop Product Start -->
+            <div class="col-lg-9 col-md-8">
+                <div class="col-12 pb-1">
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+                        <div>
+                            <button type="button"
+                                    id="grid-view"
+                                    class="btn btn-sm btn-primary m-2">
+                                <i class="fa fa-th-large"></i>
+                            </button>
+
+                            <button type="button"
+                                    id="list-view"
+                                    class="btn btn-sm btn-light m-2">
+                                <i class="fa fa-bars"></i>
+                            </button>
+                        </div>
+                        <div class="ml-2">
+                            <div class="btn-group ml-2">
+                            {% with per_page=request.GET.number_per_page %}
+                                <button type="button" class="btn btn-sm btn-light dropdown-toggle m-2" data-toggle="dropdown">{% if per_page == '20' %}20 per page{% elif per_page == '30' %}30 per page{% else %}10 per page{% endif %}</button>
+                                <div class="dropdown-menu dropdown-menu-right">
+                                    <a class="dropdown-item {% if per_page != '20' and per_page != '30' %}active{% endif %}"
+                                       href="{% querystring number_per_page='10' %}">
+                                        10 per page
+                                    </a>
+
+                                    <a class="dropdown-item {% if per_page == '20' %}active{% endif %}"
+                                       href="{% querystring number_per_page='20' %}">
+                                        20 per page
+                                    </a>
+
+                                    <a class="dropdown-item {% if per_page == '30' %}active{% endif %}"
+                                       href="{% querystring number_per_page='30' %}">
+                                        30 per page
+                                    </a>
+                                </div>
+                            {% endwith %}
+                            </div>
+                            <div class="btn-group">
+                            {% with sort_by=request.GET.sort_by %}
+                                <button type="button" class="btn btn-sm btn-light dropdown-toggle m-2" data-toggle="dropdown">{% if sort_by == 'oldest' %}Oldest{% elif sort_by == 'price_asc' %}Price:less to up{% elif sort_by == 'price_desc' %}Price:up to less{% else%}Newest{% endif %}</button>
+                                <div class="dropdown-menu dropdown-menu-right">
+                                    <a class="dropdown-item {% if sort_by != 'oldest' and sort_by != 'price_asc' and sort_by != 'price_desc' %}active{% endif %}" href="{% querystring sort_by='newest' %}">Newest</a>
+                                    <a class="dropdown-item {% if sort_by == 'oldest' %}active{% endif %}" href="{% querystring sort_by='oldest' %}">Oldest</a>
+                                    <a class="dropdown-item {% if sort_by == 'price_asc' %}active{% endif %}" href="{% querystring sort_by='price_asc' %}">Price:less to up</a>
+                                    <a class="dropdown-item {% if sort_by == 'price_desc' %}active{% endif %}" href="{% querystring sort_by='price_desc' %}">Price:up to less</a>
+                                </div>
+                            {% endwith %}
+                            </div>
+                            <div class="btn-group ml-2">
+                                <a href="{% querystring in_stock='True' %}"
+                                   class="btn btn-sm btn-{% if request.GET.in_stock == 'True' %}primary{% else %}secondary{% endif %}">
+                                    Show Available
+                                </a>
+
+                                <a href="{% querystring in_stock='False' %}"
+                                   class="btn btn-sm btn-{% if request.GET.in_stock != 'True' %}primary{% else %}secondary{% endif %}">
+                                    Show All
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row pb-3" id="product-grid">
+                    {% for product in page_obj %}
+                    <div class="col-lg-4 col-md-6 col-sm-6 pb-1 " >
+                        <div class="product-item bg-light mb-4">
+                            <div class="product-img position-relative overflow-hidden">
+                                <img class="img-fluid w-100" src="{% if product.images.all %}{{ product.images.all.0.image.url }}{% else %}{% static 'img/No-Product-Image-Available.png' %}{% endif %}" alt="">
+                                <div class="product-action">
+                                    <a class="btn btn-outline-dark btn-square" href=""><i class="fa fa-shopping-cart"></i></a>
+                                    <a class="btn btn-outline-dark btn-square" href=""><i class="far fa-heart"></i></a>
+                                    <a class="btn btn-outline-dark btn-square" href=""><i class="fa fa-sync-alt"></i></a>
+                                    <a class="btn btn-outline-dark btn-square" href=""><i class="fa fa-search"></i></a>
+                                </div>
+                            </div>
+                            <div class="text-center py-4">
+                                <a class="h6 text-decoration-none text-truncate" href="{% url 'products:product_detail' product.slug %}">{{ product.name}}</a>
+                                <div class="d-flex align-items-center justify-content-center mt-2">
+                                    {% if product.variants.all %}
+                                        <h5>{{ product.variants.all.0.price }}$</h5>
+                                    {% else %}
+                                        <h5 class="text-danger ">Out of stock</h5>
+                                    {% endif %}
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="row pb-3 d-none" id="product-list">
+                    <div class="col-12">
+                        {% for product in page_obj %}
+                    <div class="product-list-item bg-light mb-3 p-3">
+
+                        <div class="row align-items-center">
+
+                            <!-- Product Image -->
+                            <div class="col-lg-3 col-md-4">
+                                <div class="product-item bg-light mb-4">
+                                    <div class="product-img position-relative overflow-hidden">
+                                        <img class="img-fluid w-100"
+                                             src="{% if product.images.all %}{{ product.images.all.0.image.url }}{% else %}{% static 'img/No-Product-Image-Available.png' %}{% endif %}"
+                                             alt="">
+
+                                        <div class="product-action">
+                                            <a href="{% url 'products:product_detail' product.slug %}"
+                                               class="btn text-dark w-100 h-100 d-flex align-items-center justify-content-center p-0 border-0 rounded-0"
+                                               style="color: #3D464D !important;">
+                                                <i class="fa fa-eye mr-1"></i>
+                                                View Details
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+{#                                <div class="product-list-img">#}
+{#                                    <img#}
+{#                                        class="img-fluid w-100"#}
+{#                                        src="{% if product.images.all %}{{ product.images.all.0.image.url }}{% else %}{% static 'img/No-Product-Image-Available.png' %}{% endif %}"#}
+{#                                        alt="{{ product.name }}"#}
+{#                                    >#}
+{#                                </div>#}
+                            </div>
+
+                            <!-- Product Information -->
+                            <div class="col-lg-6 col-md-5">
+
+                                <div class="product-list-info py-3">
+
+                                    <a href="{% url 'products:product_detail' product.slug %}"
+                                       class="h5 text-decoration-none text-dark">
+                                        {{ product.name }}
+                                    </a>
+                                    <br>
+                                    <br>
+
+                                    {% if product.brand %}
+                                    <p class="text-muted mb-2 mt-2">
+                                        Brand: {{ product.brand.name }}
+                                    </p>
+                                    {% endif %}
+                                    <p class="text-muted mb-2">
+                                        {{ product.short_description|default:product.description|truncatewords:25 }}
+                                    </p>
+
+                                    <div class="mt-3">
+
+                                        {% if product.variants.all %}
+                                            <h5 class="text-dark">
+                                                {{ product.variants.all.0.price }}$
+                                            </h5>
+                                        {% endif %}
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <!-- Product Actions -->
+                            <div class="col-lg-3 col-md-3">
+                                <div class="product-list-actions text-center">
+
+                                    {% if product.has_stock %}
+                                        <span class="badge badge-success mb-3  border rounded p-2">
+                                            In Stock
+                                        </span>
+                                    {% else %}
+                                        <span class="badge badge-danger mb-3">
+                                            Out of Stock
+                                        </span>
+                                    {% endif %}
+
+                                    <a href="" class="btn btn-outline-dark btn-block mb-2">
+                                        <i class=" fa fa-search"></i>
+                                        Compare
+                                    </a>
+                                    <a href="{% url 'products:product_detail' product.slug %}"
+                                       class="btn btn-outline-dark btn-block mb-2">
+                                        <i class="fa fa-eye"></i>
+                                        View Details
+                                    </a>
+
+                                    <button class="btn btn-outline-dark btn-block">
+                                        <i class="far fa-heart mr-2"></i>
+                                        Add to Wishlist
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                    {% endfor %}
+                    </div>
+                </div>
+                <div class="col-12">
+                    <nav>
+                        <ul class="pagination justify-content-center">
+                            {% if page_obj.has_previous %}
+                                <li><a class="page-link text-dark" href="{% querystring page=1 %}">&laquo; first</a></li>
+                                <li><a class="page-link text-dark" href="{% querystring page=page_obj.previous_page_number %}">previous</a></li>
+
+                            {% endif %}
+                            {% if page_obj.paginator.num_pages != 1 %}
+                                 <li><a class="page-link text-dark" >{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</a> </li>
+                            {% endif %}
+                            {% if page_obj.has_next %}
+                                <li><a class="page-link text-dark" href="{% querystring page=page_obj.next_page_number %}">next</a></li>
+                                <li><a class="page-link text-dark" href="{% querystring page=page_obj.paginator.num_pages %}">last &raquo;</a></li>
+                            {% endif %}
+                        </ul>
+                </nav>
+                </div>
+                </div>
+            </div>
+    <script>
+    const minPrice = document.getElementById("min-price");
+    const maxPrice = document.getElementById("max-price");
+
+    const minValue = document.getElementById("min-value");
+    const maxValue = document.getElementById("max-value");
+
+    const sliderFill = document.getElementById("slider-fill");
+
+    function updateSlider(event) {
+
+        let min = Number(minPrice.value);
+        let max = Number(maxPrice.value);
+
+        // جلوگیری از عبور دستگیره‌ها
+        if (min >= max) {
+
+            if (event.target === minPrice) {
+                minPrice.value = max - 1;
+            } else {
+                maxPrice.value = min + 1;
+            }
+
+        }
+
+        min = Number(minPrice.value);
+        max = Number(maxPrice.value);
+
+        const maxLimit = Number(minPrice.max);
+
+        minValue.textContent = min.toLocaleString();
+        maxValue.textContent = max.toLocaleString();
+
+        const left = (min / maxLimit) * 100;
+        const right = (max / maxLimit) * 100;
+
+        sliderFill.style.left = left + "%";
+        sliderFill.style.width = (right - left) + "%";
+    }
+
+    minPrice.addEventListener("input", updateSlider);
+    maxPrice.addEventListener("input", updateSlider);
+
+    updateSlider({target: minPrice});
+
+    const slider = document.querySelector(".range-slider");
+
+    slider.addEventListener("click", function(event) {
+
+        const rect = slider.getBoundingClientRect();
+
+        // موقعیت کلیک نسبت به عرض اسلایدر
+        const position = event.clientX - rect.left;
+
+        // تبدیل موقعیت به مقدار قیمت
+        const percentage = position / rect.width;
+
+        const min = Number(minPrice.min);
+        const max = Number(minPrice.max);
+
+        const value = min + percentage * (max - min);
+
+        // فاصله کلیک تا دو دستگیره
+        const distanceMin = Math.abs(minPrice.value - value);
+        const distanceMax = Math.abs(maxPrice.value - value);
+
+        // انتقال دستگیره نزدیک‌تر
+        if (distanceMin < distanceMax) {
+            minPrice.value = value;
+        } else {
+            maxPrice.value = value;
+        }
+
+        updateSlider({target: minPrice});
+
+    });
+    </script>
+<script>
+const grid = document.getElementById('product-grid');
+const list = document.getElementById('product-list');
+
+const gridBtn = document.getElementById('grid-view');
+const listBtn = document.getElementById('list-view');
+
+function setView(view) {
+    const isList = view === 'list';
+
+    grid.classList.toggle('d-none', isList);
+    list.classList.toggle('d-none', !isList);
+
+    listBtn.classList.toggle('btn-primary', isList);
+    listBtn.classList.toggle('btn-light', !isList);
+
+    gridBtn.classList.toggle('btn-primary', !isList);
+    gridBtn.classList.toggle('btn-light', isList);
+
+    localStorage.setItem('productView', view);
+}
+
+gridBtn.addEventListener('click', () => setView('grid'));
+listBtn.addEventListener('click', () => setView('list'));
+
+// بازیابی حالت قبلی هنگام بارگذاری صفحه
+setView(localStorage.getItem('productView') || 'grid');
+</script
+{% endblock main %}

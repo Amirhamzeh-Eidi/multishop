@@ -1,7 +1,15 @@
+from itertools import product
+from typing import Any
+from urllib import request
+
+from django.db.models import Prefetch, Exists, OuterRef
+from django.contrib.contenttypes import prefetch
+from django.db.models import Min, Max
+from django.http import HttpRequest, HttpResponse
 from django.http.response import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from . import models
-from django.views.generic import DetailView
+from django.views.generic import DetailView, ListView
 from django.views import View
 # Create your views here.
 class ProductDetailView(DetailView):
@@ -119,4 +127,95 @@ def variant_detail(request, slug):
     else:
         return redirect("products:product_detail", slug=slug)
 
+class ProductListView(ListView):
+    queryset = models.Product.objects.all().prefetch_related(Prefetch('variants', queryset=models.ProductVariant.objects.order_by("price").all()))
+    context_object_name = "products"
+    paginate_by = 10
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        min_price = self.request.GET.get("min_price")
+        max_price = self.request.GET.get("max_price")
+        prices = queryset.aggregate(
+            min_price=Min('variants__price'),
+            max_price=Max('variants__price')
+        )
+        sort_options = {
+            "newest": "-created_at",
+            "oldest": "created_at",
+            "price_asc": "min_price",
+            "price_desc": "-min_price",
+        }
+
+        queryset = queryset.annotate(
+            min_price=Min("variants__price"),
+        )
+
+        sort_by = self.request.GET.get("sort_by", "newest")
+
+        ordering = sort_options.get(sort_by, "-created_at")
+        queryset = queryset.order_by(ordering, "-id")
+        if self.request.GET.get("in_stock") == 'True':
+            queryset = queryset.filter(variants__isnull=False, variants__stock__gt=0).distinct()
+        available_variants = models.ProductVariant.objects.filter(
+            product_id=OuterRef('pk'),
+            stock__gt=0
+        )
+
+        queryset = queryset.annotate(
+            has_stock=Exists(available_variants)
+        )
+        attributes = models.Attribute.objects.filter(
+            product__in=queryset
+        ).distinct()
+        values = []
+        for attribute in attributes:
+            value = self.request.GET.getlist(f"attribute_{attribute.id}")
+            if value:
+                values.extend(value)
+        if values:
+            queryset = queryset.filter(variants__variant_attributes__value__in=values).distinct()
+        if min_price and int(min_price) <= prices['max_price'] and max_price and int(max_price) >= prices['min_price']:
+            queryset = queryset.filter(variants__price__range=(int(min_price), int(max_price))).distinct()
+        return queryset
+    def get_paginate_by(self, queryset):
+        allowed_numbers = [10, 20, 30, 50]
+
+        try:
+            number = int(self.request.GET.get("number_per_page", 10))
+        except (ValueError, TypeError):
+            number = 10
+        return number if number in allowed_numbers else 10
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        queryset = self.queryset
+        prices = queryset.aggregate(
+            min_price=Min('variants__price'),
+            max_price=Max('variants__price')
+        )
+        context['min_price'] = prices["min_price"]
+        context['max_price'] = prices["max_price"]
+        attributes = models.Attribute.objects.filter(
+            product__in=queryset
+        ).distinct()
+        values = models.AttributeValue.objects.filter(
+            variant_attributes__attribute__in=attributes,
+            variant_attributes__variant__product__in=queryset
+        ).distinct()
+        attributes_list = []
+        for attribute in attributes:
+            attributes_list.append({
+            'id':str(attribute.id),
+            'name':attribute.name,
+            "values":[{"id": str(value.id), "name": value.value}for value in values if value.attribute==attribute]
+        })
+        selected_values = []
+        for attribute in attributes_list:
+            value = self.request.GET.getlist(f"attribute_{attribute["id"]}")
+            if value:
+                selected_values.extend(value)
+        context["selected_values"] = selected_values
+        context['attributes'] = attributes_list
+        return context
 

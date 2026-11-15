@@ -73,7 +73,7 @@ class ProductVariantAttribute(models.Model):
         related_name="variant_attributes",
     )
 
-    value = models.ForeignKey(AttributeValue, on_delete=models.PROTECT,)
+    value = models.ForeignKey(AttributeValue, on_delete=models.PROTECT, related_name="variant_attributes")
 
     def clean(self):
         super().clean()
