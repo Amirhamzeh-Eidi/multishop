@@ -1,6 +1,12 @@
+from unicodedata import category
+
 from django.db import models
+from django.shortcuts import redirect
 from django.template.defaultfilters import slugify 
 from django.core.exceptions import ValidationError
+from django.urls import reverse
+
+import products
 from accounts.models import User
 # Create your models here.
 
@@ -21,6 +27,77 @@ class Attribute(models.Model):
     def __str__(self):
         return self.name
 
+class Category(models.Model):
+    name = models.CharField(max_length=30)
+    parent = models.ForeignKey("Category", on_delete=models.PROTECT, related_name="children", null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    slug = models.SlugField(blank=True)
+    def __str__(self):
+        return self.name
+    @property
+    def active_children(self):
+        return self.children.filter(is_active=True)
+
+    def all_children(self):
+        all_children = []
+        children = self.children.filter(is_active=True)
+        while children.exists():
+            for child in children.all():
+                all_children.append(child)
+                children = child.children.all().filter(is_active=True)
+        return all_children
+    def clean(self) -> None:
+        super().clean()
+        if self.parent and self.pk and self.parent.pk == self.pk:
+            raise ValidationError(
+                "Category cannot be its own parent.",
+                code="self_parent"
+            )
+        if self.parent and not self.parent.is_active:
+            raise ValidationError(
+                "Category cannot be a child of an inactive category.",
+                code="inactive_parent"
+            )
+
+
+        same_name_exists = Category.objects.filter(
+            name=self.name,
+            parent=self.parent
+        ).exclude(pk=self.pk).exists()
+
+        if same_name_exists:
+            raise ValidationError(
+                "A category with this name already exists under this parent.",
+                code="same_name"
+            )
+
+        parent = self.parent
+        parent_count = 0
+        while parent is not None:
+            if parent.id and parent.id == self.id:
+                raise ValidationError("Circular relationship detected.", code="circular_relationship")
+            parent = parent.parent
+            parent_count += 1
+            if parent_count >2:
+                raise ValidationError("this parent cant hold children")
+
+
+    def save(self, *args, **kwargs):
+        self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
+    def get_category_path(self):
+        path = [self]
+        parent = self.parent
+        while parent is not None:
+            path.append(
+                parent
+            )
+            parent = parent.parent
+        return path[::-1]
+
+    def get_absolute_url(self):
+        return reverse("products:category_product_list", kwargs={"category_slug": self.slug, "category_id": self.id})
 
 class Product(models.Model):
     name = models.CharField(max_length=30)
@@ -28,15 +105,17 @@ class Product(models.Model):
     short_description = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    slug = models.SlugField(blank=True, unique=True)
+    slug = models.SlugField(blank=True)
     is_active = models.BooleanField(default=True)
     attributes = models.ManyToManyField(Attribute, blank=True)
     brand = models.ForeignKey(Brand, related_name="products", on_delete=models.SET_NULL, blank=True, null=True)
+    category = models.ForeignKey(Category, blank=True, null=True, on_delete=models.SET_NULL, related_name="products")
     def save(self, *args, **kwargs):
         self.slug = slugify(self.name)
         super().save(*args, **kwargs)
     def __str__(self):
         return self.name
+
 class AttributeValue(models.Model):
     attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE, related_name="values")
     value = models.CharField(max_length=50)
