@@ -1,16 +1,22 @@
-
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Prefetch, Exists, OuterRef
 from django.db.models import Min, Max
 from django.http.response import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
-from . import models
+
+from . import models, services
 from django.views.generic import DetailView, ListView
 from django.views import View
 # Create your views here.
 class ProductDetailView(DetailView):
     model = models.Product
-
+    def get_object(self, queryset=None):
+        obj = super().get_object()
+        slug = self.kwargs.get("slug")
+        pk = self.kwargs.get("pk")
+        if slug and pk:
+            obj = models.Product.objects.get(id=pk)
+        return obj
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
@@ -56,7 +62,6 @@ class ProductDetailView(DetailView):
             )
         )
         context["reviews"] = reviews
-
         return context
 
 class AddReviewView(LoginRequiredMixin, View):
@@ -135,8 +140,12 @@ class ProductListView(ListView):
     context_object_name = "products"
     paginate_by = 10
 
+
     def get_queryset(self):
         queryset = super().get_queryset()
+        query = self.request.GET.get("q")
+        if query:
+            return queryset.filter(name__icontains=query)
         min_price = self.request.GET.get("min_price")
         max_price = self.request.GET.get("max_price")
         prices = queryset.aggregate(
@@ -180,10 +189,13 @@ class ProductListView(ListView):
             queryset = queryset.filter(variants__variant_attributes__value__in=values).distinct()
         if min_price and int(min_price) <= prices['max_price'] and max_price and int(max_price) >= prices['min_price']:
             queryset = queryset.filter(variants__price__range=(int(min_price), int(max_price))).distinct()
+        category_slug = self.kwargs.get("category_slug")
+        category_id = self.kwargs.get("category_id")
+        if category_slug and category_id:
+            queryset = services.get_category_products(queryset=queryset, category=models.Category.objects.get(id=category_id))
         return queryset
     def get_paginate_by(self, queryset):
         allowed_numbers = [10, 20, 30, 50]
-
         try:
             number = int(self.request.GET.get("number_per_page", 10))
         except (ValueError, TypeError):
@@ -220,5 +232,9 @@ class ProductListView(ListView):
                 selected_values.extend(value)
         context["selected_values"] = selected_values
         context['attributes'] = attributes_list
+        category_slug = self.kwargs.get("category_slug")
+        category_id = self.kwargs.get("category_id")
+        if category_slug and category_id:
+            context["category"] = models.Category.objects.get(id=category_id)
         return context
 

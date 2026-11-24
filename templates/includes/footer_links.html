@@ -1,5 +1,63 @@
 {% load static %}
 <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+<script>$(function () {
+    var $menuRoot = $('#navbar-vertical');
+
+    // عامل باز/بسته کردن فقط دکمه فلش است
+    function toggleSubmenu($item, forceOpen) {
+        var $menu = $item.children('.dropdown-menu');
+        var willOpen = typeof forceOpen === 'boolean' ? forceOpen : !$menu.hasClass('show');
+
+        // بستن همسطح‌ها و تمام زیردسته‌هایشان
+        $item.siblings('.dropdown').each(function () {
+            var $sib = $(this);
+            $sib.removeClass('show')
+                .children('.dropdown-menu').removeClass('show');
+            $sib.find('.dropdown').removeClass('show');
+            $sib.find('.dropdown-menu').removeClass('show');
+        });
+
+        $item.toggleClass('show', willOpen);
+        $menu.toggleClass('show', willOpen);
+
+        if (!willOpen) {
+            $item.find('.dropdown').removeClass('show');
+            $item.find('.dropdown-menu').removeClass('show');
+        }
+    }
+
+    // ۱) کلیک روی فلش → باز/بسته شدن (بدون رفتن به صفحه)
+    $menuRoot.on('click', '.category-toggle', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleSubmenu($(this).closest('.dropdown'));
+    });
+
+    // ۲) کلیک روی اسم کتگوری → رفتن به صفحه محصولات همان کتگوری
+    $menuRoot.on('click', '.category-link', function (e) {
+        e.stopPropagation();
+        // جلوگیری از باز/بسته شدن توسط رفتار پیشفرض بوتاسترپ
+        e.preventDefault();
+        window.location.href = this.href;
+    });
+
+    // ۳) هاور (دسکتاپ) → باز کردن زیردسته
+    $menuRoot.on('mouseenter', '.dropdown', function () {
+        toggleSubmenu($(this), true);
+    });
+
+    // خروج کامل ماوس از کل منو → بستن همه
+    $menuRoot.on('mouseleave', function () {
+        $(this).find('.dropdown, .dropdown-menu').removeClass('show');
+    });
+
+    // کلیک بیرون از منو → بستن همه زیردستهها
+    $(document).on('click', function (e) {
+        if (!$(e.target).closest('#navbar-vertical').length) {
+            $menuRoot.find('.dropdown, .dropdown-menu').removeClass('show');
+        }
+    });
+});</script>
 <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.bundle.min.js"></script>
 <script src="{% static "lib/easing/easing.min.js" %}"></script>
 <script src="{% static "lib/owlcarousel/owl.carousel.min.js" %}"></script>

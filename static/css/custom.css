@@ -168,3 +168,133 @@
     width: 100%;
     flex: 0 0 100%;
 }
+/* منوی اصلی: اجازه بده زیرمنوها بیرون بزنند و لیست روی بقیه‌ی صفحه بیاید */
+#navbar-vertical {
+    overflow: visible !important;
+    z-index: 1050;
+}
+
+#navbar-vertical .navbar-nav {
+    width: 100%;
+}
+
+/* ظاهر یکدست همه‌ی زیرمنوها */
+#navbar-vertical .dropdown-menu {
+    display: none;
+    flex-direction: column;
+    min-width: 220px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+}
+
+/* زیرمنو دقیقاً کنار ردیف والد، همتراز با بالای آن */
+#navbar-vertical .dropdown > .dropdown-menu {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    right: auto;
+}
+
+/* نمایش زیرمنو فقط با کلاس .show */
+#navbar-vertical .dropdown-menu.show {
+    display: flex;
+}
+
+/* همه آیتم‌های داخل زیرمنو به‌صورت ردیف‌های مستقل و تمام‌عرض */
+#navbar-vertical .dropdown-menu > .dropdown,
+#navbar-vertical .dropdown-menu > .dropdown-item,
+#navbar-vertical .dropdown-menu > a {
+    display: flex;
+    width: 100%;
+    flex: 0 0 auto;
+}
+
+/* آیتم‌های ساده (بدون زیرمجموعه) */
+#navbar-vertical .dropdown-menu > a.dropdown-item {
+    display: block;
+}
+
+/* آیتمهای داخل زیرمنو همشکل با آیتمهای منوی اصلی */
+#navbar-vertical .dropdown-item {
+    padding: 10px 20px;
+    border-bottom: 1px solid #f1f1f1;
+    white-space: normal;
+    word-break: break-word;
+}
+
+#navbar-vertical .dropdown-item:last-child,
+#navbar-vertical .dropdown-menu > .dropdown:last-child > .category-link {
+    border-bottom: 0;
+}
+
+#navbar-vertical .dropdown-item:hover,
+#navbar-vertical .dropdown-item:focus {
+    background: #f8f9fa;
+}
+
+/* ردیف کتگوری به صورت flex: اسم سمت چپ، دکمه فلش سمت راست، همیشه در یک خط */
+#navbar-vertical .dropdown {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    flex-wrap: nowrap;
+}
+
+/* لینک اسم کتگوری بقیه‌ی عرض را پر کند */
+#navbar-vertical .dropdown > .category-link,
+#navbar-vertical .dropdown > .nav-link.category-link {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+}
+
+/* دکمه فلش: فقط عامل باز/بسته شدن زیردسته، عرض ثابت */
+#navbar-vertical .category-toggle {
+    flex: 0 0 40px;
+    width: 40px;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    line-height: 1;
+}
+
+#navbar-vertical .category-toggle:hover,
+#navbar-vertical .category-toggle:focus {
+    background: #f8f9fa;
+    outline: none;
+}
+
+#navbar-vertical .category-toggle i {
+    transition: transform .2s ease;
+    display: inline-block;
+}
+
+/* وقتی زیردسته باز است، فلش به سمت پایین بچرخد */
+#navbar-vertical .dropdown.show > .category-toggle i,
+#navbar-vertical .dropdown > .dropdown-menu.show ~ .category-toggle i {
+    transform: rotate(90deg);
+}
+
+/* اسم کامل نمایش داده شود، اگر طولانی بود برود خط بعد */
+#navbar-vertical .category-link,
+#navbar-vertical .dropdown-item,
+#navbar-vertical .nav-link {
+    white-space: normal;
+    word-break: break-word;
+}
+
+/* در منوی عمودی، حالت static پیش‌فرض بوت‌استرپ برای dropdown-menu خنثی شود */
+#navbar-vertical .navbar-nav .dropdown-menu {
+    position: absolute;
+    float: none;
+}

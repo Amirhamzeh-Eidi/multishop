@@ -1,0 +1,15 @@
+{% if category.active_children.all %}
+<div class="dropdown dropright category-item">
+    <a href="{% url 'products:category_product_list' category_slug=category.slug category_id=category.id %}" class="dropdown-item category-link">{{ category.name }}</a>
+    <div class="dropdown-menu position-absolute rounded-0 border-0 m-0">
+        {% for child in category.active_children.all %}
+            {% include "partials/category_item.html" with category=child %}
+        {% endfor %}
+    </div>
+    <button type="button" class="category-toggle" aria-label="نمایش زیردسته‌ها">
+        <i class="fa fa-angle-right"></i>
+    </button>
+</div>
+{% else %}
+<a href="{% url 'products:category_product_list' category_slug=category.slug category_id=category.id %}" class="dropdown-item category-link">{{ category.name }}</a>
+{% endif %}
