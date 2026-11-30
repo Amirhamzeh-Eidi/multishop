@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.views import View
 from . import forms
 from . import models
+from products.models import Product
 from django.contrib.auth import login
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.urls import reverse
@@ -346,3 +347,16 @@ class WishListView(LoginRequiredMixin, ListView):
     def get_queryset(self):
         queryset = self.model.objects.filter(wish_list_items__user=self.request.user).distinct()
         return  queryset
+
+class WishListManageView(LoginRequiredMixin, View):
+    def post(self, request, *args, **kwargs):
+        product_id = request.POST.get("product_id")
+        product = get_object_or_404(Product, id=product_id)
+        user = request.user
+        if user.is_authenticated and product:
+            wish_list_item = models.WishListItem.objects.filter(user=user, product=product)
+            if wish_list_item:
+                wish_list_item.delete()
+            else:
+                models.WishListItem.objects.create(user=user, product=product)
+        return redirect(request.META.get('HTTP_REFERER', '/'))
