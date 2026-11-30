@@ -31,4 +31,5 @@ urlpatterns = [
         name="password_change_done",
     ),
     path("password/set/", views.SetPasswordView.as_view(), name="password_set"),
+    path("wish-list/", views.WishListView.as_view(), name="user_wish_list"),
 ]

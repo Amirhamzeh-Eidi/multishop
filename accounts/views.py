@@ -339,3 +339,10 @@ class SetPasswordView(LoginRequiredMixin, FormView):
         form.save()
         messages.success(self.request, message="Your password has been saved successfully. Please log in with your new password.")
         return super().form_valid(form)
+
+class WishListView(LoginRequiredMixin, ListView):
+    model = Product
+    template_name = "accounts/wish_list.html"
+    def get_queryset(self):
+        queryset = self.model.objects.filter(wish_list_items__user=self.request.user).distinct()
+        return  queryset
