@@ -1,11 +1,11 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Prefetch, Exists, OuterRef
+from django.db.models import Prefetch, Exists, OuterRef, query
 from django.db.models import Min, Max
 from django.http.response import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 
 from . import models, services
-from django.views.generic import DetailView, ListView
+from django.views.generic import DetailView, ListView, TemplateView
 from django.views import View
 # Create your views here.
 class ProductDetailView(DetailView):
@@ -143,9 +143,9 @@ class ProductListView(ListView):
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        query = self.request.GET.get("q")
-        if query:
-            return queryset.filter(name__icontains=query)
+        q = self.request.GET.get("q")
+        if q:
+            return queryset.filter(name__icontains=q)
         min_price = self.request.GET.get("min_price")
         max_price = self.request.GET.get("max_price")
         prices = queryset.aggregate(
@@ -204,7 +204,7 @@ class ProductListView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        queryset = self.queryset
+        queryset = self.get_queryset()
         prices = queryset.aggregate(
             min_price=Min('variants__price'),
             max_price=Max('variants__price')
