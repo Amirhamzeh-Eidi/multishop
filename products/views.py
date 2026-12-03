@@ -2,7 +2,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Prefetch, Exists, OuterRef, query
 from django.db.models import Min, Max
 from django.http.response import JsonResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_GET
 
 from . import models, services
 from django.views.generic import DetailView, ListView, TemplateView
@@ -15,8 +16,13 @@ class ProductDetailView(DetailView):
         slug = self.kwargs.get("slug")
         pk = self.kwargs.get("pk")
         if slug and pk:
-            obj = models.Product.objects.get(id=pk)
+            obj = get_object_or_404(models.Product, id=pk)
         return obj
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        if self.object.slug != self.kwargs.get("slug"):
+            return redirect("products:product_detail", slug=self.object.slug, pk=self.object.id)
+        return super().get(request, *args, **kwargs)
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
@@ -192,8 +198,16 @@ class ProductListView(ListView):
         category_slug = self.kwargs.get("category_slug")
         category_id = self.kwargs.get("category_id")
         if category_slug and category_id:
-            queryset = services.get_category_products(queryset=queryset, category=models.Category.objects.get(id=category_id))
+            queryset = services.get_category_products(queryset=queryset, category=get_object_or_404(models.Category, pk=category_id))
         return queryset
+    def get(self, request, *args, **kwargs):
+        category_slug = self.kwargs.get("category_slug")
+        category_id = self.kwargs.get("category_id")
+        if category_slug and category_id:
+            category = get_object_or_404(models.Category, pk=category_id)
+            if category_slug != category.slug:
+                return redirect("products:category_product_list", category_slug=category.slug, category_id=category.id)
+        return super().get(request, *args, **kwargs)
     def get_paginate_by(self, queryset):
         allowed_numbers = [10, 20, 30, 50]
         try:
