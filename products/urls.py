@@ -3,9 +3,14 @@ from . import views
 app_name = "products"
 
 urlpatterns = [
-    path("<int:pk>/<slug:slug>/", views.ProductDetailView.as_view(), name="product_detail"),
+    path("detail/<int:pk>/<slug:slug>/", views.ProductDetailView.as_view(), name="product_detail"),
     path("add-review/<slug:slug>/", views.AddReviewView.as_view(), name="add_review"),
     path("variant/<slug:slug>/", views.variant_detail, name="variant_detail"),
     path("", views.ProductListView.as_view(), name="product_list"),
     path("<int:category_id>/<slug:category_slug>/", views.ProductListView.as_view(), name="category_product_list"),
+    path(
+        "<int:pk>/<slug:slug>/quick-view/",
+        views.product_quick_view,
+        name="product_quick_view",
+    ),
 ]

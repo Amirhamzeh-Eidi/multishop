@@ -238,3 +238,35 @@ class ProductListView(ListView):
             context["category"] = models.Category.objects.get(id=category_id)
         return context
 
+
+
+@require_GET
+def product_quick_view(request, pk, slug):
+    product = get_object_or_404(
+        models.Product.objects.select_related(
+            "brand",
+            "category",
+        ).prefetch_related(
+            "images",
+            Prefetch(
+                "variants",
+                queryset=models.ProductVariant.objects.order_by("price").prefetch_related(
+                Prefetch(
+                    "variant_attributes",
+                    queryset=models.ProductVariantAttribute.objects.select_related(
+                        "attribute",
+                        "value",
+                    ),
+                )
+            ),
+            ),
+        ),
+        pk=pk,
+        slug=slug,
+    )
+
+    return render(
+        request,
+        "products/product_quick_view.html",
+        {"product": product},
+    )
