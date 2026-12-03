@@ -136,6 +136,11 @@ class ProductVariant(models.Model):
         blank=True,
         null=True,
     )
+    def clean(self) -> None:
+        super().clean()
+        if self.compare_at_price and self.compare_at_price <= self.price:
+            raise ValidationError("compare_at_price must be less than price", code="compare_at_price")
+
     def __str__(self):
         if not self.pk:
             return "Unsaved Product Variant"
