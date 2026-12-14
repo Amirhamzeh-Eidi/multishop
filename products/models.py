@@ -1,6 +1,8 @@
+import secrets
+
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
-from django.db.models import Min
+from django.db.models import Min, Q
 from django.template.defaultfilters import slugify
 from django.core.exceptions import ValidationError
 from django.urls import reverse
@@ -9,7 +11,7 @@ from accounts.models import User
 # Create your models here.
 
 class Brand(models.Model):
-    name = models.CharField(max_length=30)
+    name = models.CharField(max_length=30, unique=True)
     slug = models.SlugField(blank=True, unique=True)
     image = models.ImageField(upload_to="products/img/brands")
 
@@ -38,11 +40,11 @@ class Category(models.Model):
 
     def all_children(self):
         all_children = []
-        children = self.children.filter(is_active=True)
-        while children.exists():
-            for child in children.all():
-                all_children.append(child)
-                children = child.children.all().filter(is_active=True)
+
+        for child in self.children.filter(is_active=True):
+            all_children.append(child)
+            all_children.extend(child.all_children())
+
         return all_children
     def clean(self) -> None:
         super().clean()
@@ -82,6 +84,7 @@ class Category(models.Model):
 
     def save(self, *args, **kwargs):
         self.slug = slugify(self.name)
+        self.full_clean()
         super().save(*args, **kwargs)
 
     def get_category_path(self):
@@ -136,10 +139,18 @@ class ProductVariant(models.Model):
         blank=True,
         null=True,
     )
+    sku = models.CharField(max_length=50, null=True, blank=True, unique=True)
+
+    def save(self, *args, **kwargs):
+        base = (self.product.slug or "prd").upper()[:8]
+        if not self.sku:
+            self.sku = f"{base}-{secrets.token_hex(3).upper()}"
+        self.full_clean()
+        super().save(*args, **kwargs)
     def clean(self) -> None:
         super().clean()
         if self.compare_at_price and self.compare_at_price <= self.price:
-            raise ValidationError("compare_at_price must be less than price", code="compare_at_price")
+            raise ValidationError("compare_at_price must be higher than price", code="compare_at_price")
 
     def __str__(self):
         if not self.pk:
@@ -242,9 +253,39 @@ class Review(models.Model):
     parent_review = models.ForeignKey("Review", on_delete=models.CASCADE, related_name="reviews", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    body = models.TextField(null=True, blank=True)
+    body = models.TextField()
+    rate = models.PositiveIntegerField(choices=[
+        (1, "1 star"), (2, "2 star"), (3, "3 star"), (4, "4 star"), (5, "5 star")
+    ], default=5, validators=[MaxValueValidator(5), MinValueValidator(1)], blank=True, null=True)
     class Meta:
         ordering = ["-created_at"]
-
+        models.CheckConstraint(
+            condition=Q(rate__isnull=True) | (Q(rate__gte=1) & Q(rate__lte=5)),
+            name="review_rate_between_1_and_5_or_null",
+        )
     def __str__(self):
-        return f"{self.product.name} - {self.user} - {self.parent_review}"
+        return f"{self.product.name} - {self.user} - {self.body}"
+
+    def clean(self):
+        super().clean()
+
+        if self.parent_review:
+            if self.parent_review.parent_review is not None:
+                raise ValidationError({
+                    "parent_review": "You can't reply on a reply."
+                })
+            if self.id and self.parent_review.id == self.id:
+                raise ValidationError({"parent_review": "review cant be it's own parent"})
+
+        if self.parent_review is None and self.rate is None:
+            raise ValidationError({
+                "rate": "A review must have a rating."
+            })
+
+        if self.parent_review is not None and self.rate is not None:
+            raise ValidationError({
+                "rate": "Replies cannot be rated."
+            })
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)

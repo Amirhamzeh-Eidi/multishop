@@ -1,7 +1,5 @@
-from django.db import transaction
 from django.core.exceptions import ValidationError
-
-from products.models import Category
+from django.db import transaction
 
 
 @transaction.atomic
@@ -19,8 +17,6 @@ def delete_category(category):
 
     category.delete()
 
-from django.db import transaction
-from django.core.exceptions import ValidationError
 
 @transaction.atomic
 def delete_category(category):
