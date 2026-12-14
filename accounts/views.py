@@ -351,7 +351,7 @@ class WishListView(LoginRequiredMixin, ListView):
 class WishListManageView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
         product_id = request.POST.get("product_id")
-        product = get_object_or_404(Product, id=product_id)
+        product = get_object_or_404(Product, id=product_id, is_active=True)
         user = request.user
         if user.is_authenticated and product:
             wish_list_item = models.WishListItem.objects.filter(user=user, product=product)

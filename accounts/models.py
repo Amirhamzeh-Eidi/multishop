@@ -67,3 +67,10 @@ class Address(models.Model):
 class WishListItem(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="wish_list_items")
     product = models.ForeignKey("products.Product", on_delete=models.CASCADE, related_name="wish_list_items")
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "product"],
+                name="unique_user_wishlist_product"
+            )
+        ]
