@@ -2,17 +2,40 @@
 {% load static %}
 {% block main %}
 <div class="container-fluid">
+        {% block brand_header %}{% endblock %}
         <div class="row px-xl-5">
             <!-- Shop Sidebar Start -->
             <div class="col-lg-3 col-md-4">
                 <form method="get" >
                 {% for key, values in request.GET.lists %}
-                    {% if key != 'min_price' and key != 'max_price' and not key|slice:":10" == 'attribute_' %}
+                    {% if key != 'min_price' and key != 'max_price' and not key|slice:":10" == 'attribute_' and not key|slice:":6" == 'brand_' %}
                         {% for value in values %}
                             <input type="hidden" name="{{ key }}" value="{{ value }}">
                         {% endfor %}
                     {% endif %}
                 {% endfor %}
+                    {% if not brand %}
+                    <h5 class="section-title position-relative text-uppercase mb-3">
+                        <button class="btn btn-light w-100 text-left"
+                                type="button"
+                                data-toggle="collapse"
+                                data-target="#brand-filter">
+                            Filter by Brand
+                            <i class="fa fa-chevron-down float-right"></i>
+                        </button>
+                    </h5>
+                    <div class="collapse" id="brand-filter">
+                        <div class="bg-light p-4 mb-30">
+                            {% for item in brands %}
+                            <div class="custom-control custom-checkbox d-flex align-items-center justify-content-between mb-3">
+                                <input type="checkbox" name="brand_{{ item.id }}" value="{{ item.id }}" class="custom-control-input brand-filter" id="brand-{{ item.id }}">
+                                <label class="custom-control-label" for="brand-{{ item.id }}">{{ item.name }}</label>
+    {#                            <span class="badge border font-weight-normal">150</span>#}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
                     <h5 class="section-title position-relative text-uppercase mb-3">
                         <button class="btn btn-light w-100 text-left"
                                 type="button"
@@ -29,10 +52,10 @@
                                         <div class="slider-track"></div>
                                         <div class="slider-fill" id="slider-fill"></div>
 
-                                        <input type="range" id="min-price"
+                                        <input type="range" id="min-price" step="0.01"
                                                min="{{ min_price }}" max="{{ max_price }}" name="min_price" value="{% if request.GET.min_price %}{{ request.GET.min_price }}{% else %}{{ min_price }}{% endif %}">
 
-                                        <input type="range" id="max-price"
+                                        <input type="range" id="max-price" step="0.01"
                                                min="{{ min_price }}" max="{{ max_price }}" name="max_price" value="{% if request.GET.max_price %}{{ request.GET.max_price }}{% else %}{{ max_price }}{% endif %}">
                                     </div>
 
@@ -70,6 +93,10 @@
                             class="btn btn-primary m-3">
                         Apply Filter
                     </button>
+                    <a href="{{ request.path }}" id="clear-filters"
+                       class="btn btn-light m-3">
+                        Clear Filters
+                    </a>
                 </form>
 
             </div>
@@ -158,7 +185,15 @@
                                         <input type="hidden" name="product_id" value="{{ product.id }}">
                                         <button type="submit" class="btn btn-outline-dark btn-square"><i class="{% if product in user_wish_list_products %}fas{% else %}far{% endif %} fa-heart"></i></button>
                                     </form>
-                                    <a class="btn btn-outline-dark btn-square" href=""><i class="fa fa-sync-alt"></i></a>
+                                    <form method="post" action="{% url 'products:compare_managers'%}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                                        <button type="submit"
+                                                class="btn btn-square {% if product.id in compare_list %}btn-primary{% else %}btn-outline-dark{% endif %}"
+                                                title="{% if product.id in compare_list %}Remove from compare{% else %}Add to compare{% endif %}">
+                                            <i class="fa fa-sync-alt"></i>
+                                        </button>
+                                    </form>
                                     <a href="{% url 'products:product_detail' slug=product.slug pk=product.id %}"
                                        class="btn btn-outline-dark btn-square quick-view-btn"
                                        data-toggle="modal"
@@ -239,7 +274,10 @@
 
                                     {% if product.brand %}
                                     <p class="text-muted mb-2 mt-2">
-                                        Brand: {{ product.brand.name }}
+                                        Brand:
+                                        <a href="{% url 'products:brand_product_list' slug=product.brand.slug %}">
+                                            {{ product.brand.name }}
+                                        </a>
                                     </p>
                                     {% endif %}
                                     <p class="text-muted mb-2">
@@ -279,10 +317,15 @@
                                         </span>
                                     {% endif %}
 
-                                    <a href="" class="btn btn-outline-dark btn-block mb-2">
-                                        <i class=" fa fa-search"></i>
-                                        Compare
-                                    </a>
+                                    <form method="post" action="{% url 'products:compare_managers' %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                                        <button type="submit"
+                                                class="btn btn-block mb-2 {% if product.id in compare_list %}btn-primary{% else %}btn-outline-dark{% endif %}">
+                                            <i class="fa fa-sync-alt"></i>
+                                            {% if product.id in compare_list %}Remove from Compare{% else %}Compare{% endif %}
+                                        </button>
+                                    </form>
                                     <a href="{% url 'products:product_detail' slug=product.slug pk=product.id %}"
                                        class="btn btn-outline-dark btn-block mb-2">
                                         <i class="fa fa-eye"></i>
@@ -348,6 +391,13 @@
     </div>
 </div>
     <script>
+    const selectedBrands = new URLSearchParams(window.location.search);
+
+    document.querySelectorAll(".brand-filter").forEach(function (checkbox) {
+        checkbox.checked = selectedBrands.has(checkbox.name);
+    });
+    </script>
+    <script>
     const minPrice = document.getElementById("min-price");
     const maxPrice = document.getElementById("max-price");
 
@@ -362,12 +412,12 @@
         let max = Number(maxPrice.value);
 
         // جلوگیری از عبور دستگیره‌ها
-        if (min >= max) {
+        if (min > max) {
 
             if (event.target === minPrice) {
-                minPrice.value = max - 1;
+                minPrice.value = max;
             } else {
-                maxPrice.value = min + 1;
+                maxPrice.value = min;
             }
 
         }
@@ -375,13 +425,15 @@
         min = Number(minPrice.value);
         max = Number(maxPrice.value);
 
+        const minLimit = Number(minPrice.min);
         const maxLimit = Number(minPrice.max);
+        const range = maxLimit - minLimit || 1;
 
         minValue.textContent = min.toLocaleString();
         maxValue.textContent = max.toLocaleString();
 
-        const left = (min / maxLimit) * 100;
-        const right = (max / maxLimit) * 100;
+        const left = ((min - minLimit) / range) * 100;
+        const right = ((max - minLimit) / range) * 100;
 
         sliderFill.style.left = left + "%";
         sliderFill.style.width = (right - left) + "%";

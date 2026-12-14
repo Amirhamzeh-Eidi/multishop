@@ -102,3 +102,33 @@
     
 })(jQuery);
 
+
+// Compare page support (front-end only)
+// Loads static/js/compare.js on every page so the "Compare" controls work.
+(function () {
+    if (window.MULTISHOP_COMPARE_LOADED || document.querySelector('script[data-compare-js]')) {
+        return;
+    }
+
+    var scripts = document.getElementsByTagName('script');
+    var target = null;
+
+    for (var i = 0; i < scripts.length; i++) {
+        var src = scripts[i].getAttribute('src') || '';
+        if (/(^|\/)js\/main\.js(\?.*)?$/.test(src)) {
+            target = src.replace(/main\.js(\?.*)?$/, 'compare.js$1');
+            break;
+        }
+    }
+
+    if (!target) {
+        target = '/static/js/compare.js';
+    }
+
+    var script = document.createElement('script');
+    script.src = target;
+    script.defer = true;
+    script.setAttribute('data-compare-js', '');
+    document.head.appendChild(script);
+})();
+

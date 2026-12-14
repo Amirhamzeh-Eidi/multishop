@@ -1,0 +1,218 @@
+/* ==========================================================================
+   MultiShop - Compare page (front-end only)
+   ========================================================================== */
+
+.compare-page {
+    min-height: 60vh;
+}
+
+.compare-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.compare-toolbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.compare-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+}
+
+.compare-table {
+    width: 100%;
+    min-width: 640px;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #fff;
+}
+
+.compare-table th,
+.compare-table td {
+    padding: 1rem;
+    vertical-align: middle;
+    text-align: center;
+    border-bottom: 1px solid #ececec;
+}
+
+.compare-table thead th {
+    background: #f8f9fa;
+}
+
+/* First column stays visible while scrolling sideways */
+.compare-corner,
+.compare-row-label {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    width: 180px;
+    min-width: 160px;
+    text-align: left !important;
+    font-weight: 600;
+    color: #3d464d;
+    background: #f8f9fa;
+    border-right: 1px solid #ececec;
+}
+
+.compare-table thead .compare-corner {
+    z-index: 5;
+}
+
+.compare-table tbody .compare-row-label {
+    z-index: 2;
+}
+
+/* Product header cell */
+.compare-product {
+    position: relative;
+    min-width: 200px;
+}
+
+.compare-product__img {
+    display: block;
+    width: 100%;
+    max-width: 160px;
+    height: 140px;
+    margin: 0 auto;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 0.4rem;
+}
+
+.compare-product__name {
+    display: block;
+    margin: 0.6rem 0 0.15rem;
+    font-weight: 600;
+    color: #3d464d;
+    line-height: 1.35;
+}
+
+.compare-product__name:hover {
+    color: #ffd333;
+    text-decoration: none;
+}
+
+.compare-remove-form {
+    margin: 0;
+}
+
+.compare-remove {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #f1f1f1;
+    color: #dc3545;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.compare-remove:hover,
+.compare-remove:focus {
+    background: #dc3545;
+    color: #fff;
+    outline: none;
+}
+
+/* Price cell */
+.compare-price {
+    font-weight: 600;
+    color: #3d464d;
+}
+
+.compare-table del {
+    display: block;
+    margin-top: 0.15rem;
+    color: #adb5bd;
+    font-size: 0.85rem;
+}
+
+/* Highlight rows where products differ */
+.compare-row--diff {
+    background: #fffbea;
+}
+
+.compare-row--diff .compare-row-label {
+    background: #fff4cf;
+}
+
+/* Empty state */
+.compare-empty {
+    padding: 3rem 1rem;
+    text-align: center;
+    background: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+}
+
+.compare-empty__icon {
+    margin-bottom: 1rem;
+    font-size: 3rem;
+    color: #ffd333;
+}
+
+.compare-loading {
+    padding: 4rem 1rem;
+}
+
+/* Toast feedback */
+.compare-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.5rem;
+    z-index: 1090;
+    max-width: calc(100% - 2rem);
+    padding: 0.6rem 1rem;
+    border-radius: 0.4rem;
+    background: #3d464d;
+    color: #fff;
+    font-size: 0.9rem;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(1rem);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.compare-toast.is-visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* Small screens */
+@media (max-width: 575.98px) {
+    .compare-table th,
+    .compare-table td {
+        padding: 0.65rem;
+    }
+
+    .compare-corner,
+    .compare-row-label {
+        width: 120px;
+        min-width: 120px;
+    }
+
+    .compare-product {
+        min-width: 150px;
+    }
+
+    .compare-product__img {
+        height: 100px;
+    }
+}

@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block main %}
+<div class="container-fluid py-4 py-md-5 compare-page">
+    <div class="row px-xl-5">
+        <div class="col-12">
+
+            <div class="d-flex align-items-center justify-content-between flex-wrap mb-4">
+                <h2 class="mb-2 mb-md-0">Compare Products</h2>
+                <a href="{% url 'products:product_list' %}" class="btn btn-outline-dark">
+                    <i class="fa fa-plus mr-1"></i> Add products
+                </a>
+            </div>
+
+            <div id="compare-root">
+                <form class="d-none" aria-hidden="true">{% csrf_token %}</form>
+
+                {% if object_list %}
+
+                <div class="compare-toolbar">
+                    <p class="mb-0 text-muted">
+                        Comparing <strong>{{ object_list|length }}</strong> product{{ object_list|length|pluralize }}
+                    </p>
+                    <div class="compare-toolbar__actions">
+                        <a href="{% url 'products:product_list' %}" class="btn btn-sm btn-outline-dark">
+                            <i class="fa fa-plus mr-1"></i> Add product
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-compare-clear>
+                            <i class="fa fa-trash mr-1"></i> Clear all
+                        </button>
+                    </div>
+                </div>
+
+                <div class="compare-scroll">
+                    <table class="compare-table" id="compare-table">
+                        <thead>
+                            <tr>
+                                <th class="compare-corner">Product</th>
+                                {% for product in object_list %}
+                                <th class="compare-product" data-product-id="{{ product.id }}">
+                                    <form method="post"
+                                          action="{% url 'products:compare_managers' %}"
+                                          class="compare-remove-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                                        <button type="submit"
+                                                class="compare-remove"
+                                                title="Remove from compare"
+                                                aria-label="Remove {{ product.name }} from compare">
+                                            &times;
+                                        </button>
+                                    </form>
+
+                                    <a href="{{ product.get_absolute_url }}">
+                                        {% if product.images.all %}
+                                        <img class="compare-product__img"
+                                             src="{{ product.images.all.0.image.url }}"
+                                             alt="{{ product.name }}">
+                                        {% else %}
+                                        <img class="compare-product__img"
+                                             src="{% static 'img/No-Product-Image-Available.png' %}"
+                                             alt="{{ product.name }}">
+                                        {% endif %}
+                                    </a>
+                                    <a class="compare-product__name" href="{{ product.get_absolute_url }}">
+                                        {{ product.name }}
+                                    </a>
+                                </th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="compare-row">
+                                <th class="compare-row-label">Price</th>
+                                {% for product in object_list %}
+                                <td>
+                                    {% with variant=product.variants.all|dictsort:"price"|first %}
+                                    {% if variant %}
+                                        <span class="compare-price">${{ variant.price }}</span>
+                                        {% if variant.compare_at_price %}
+                                        <del>${{ variant.compare_at_price }}</del>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">&mdash;</span>
+                                    {% endif %}
+                                    {% endwith %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+
+                            <tr class="compare-row">
+                                <th class="compare-row-label">Availability</th>
+                                {% for product in object_list %}
+                                <td>
+                                    {% with variant=product.variants.all|dictsortreversed:"stock"|first %}
+                                    {% if variant %}
+                                        {% if variant.stock > 0 %}
+                                        <span class="badge badge-success">In stock</span>
+                                        {% else %}
+                                        <span class="badge badge-danger">Out of stock</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">&mdash;</span>
+                                    {% endif %}
+                                    {% endwith %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+
+                            <tr class="compare-row">
+                                <th class="compare-row-label">Brand</th>
+                                {% for product in object_list %}
+                                <td>
+                                    {% if product.brand %}
+                                        {{ product.brand.name }}
+                                    {% else %}
+                                        <span class="text-muted">&mdash;</span>
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+
+                            <tr class="compare-row">
+                                <th class="compare-row-label">Category</th>
+                                {% for product in object_list %}
+                                <td>
+                                    {% if product.category %}
+                                        {{ product.category.name }}
+                                    {% else %}
+                                        <span class="text-muted">&mdash;</span>
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                {% else %}
+
+                <div class="compare-empty">
+                    <div class="compare-empty__icon"><i class="fa fa-sync-alt"></i></div>
+                    <h3 class="h4 mb-2">Your compare list is empty</h3>
+                    <p class="text-muted mb-4">
+                        Add products from the shop to compare their price, brand and attributes side by side.
+                    </p>
+                    <a href="{% url 'products:product_list' %}" class="btn btn-primary">
+                        <i class="fa fa-shopping-bag mr-1"></i> Browse products
+                    </a>
+                </div>
+
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="{% static 'css/compare.css' %}" data-compare-css>
+
+<script>
+    window.MULTISHOP_COMPARE_CONFIG = {
+        compareUrl: "{% url 'products:compare_products' %}",
+        managerUrl: "{% url 'products:compare_managers' %}",
+        max: 4,
+        placeholder: "{% static 'img/No-Product-Image-Available.png' %}"
+    };
+
+    /* Attribute values for each product column, filled by Django.
+       Pairs are used instead of an object because one product can have
+       several variants and therefore several values for the same attribute. */
+    window.MULTISHOP_COMPARE_ATTRIBUTES = {
+        {% for product in object_list %}
+        "{{ product.id }}": [
+            {% for variant in product.variants.all %}
+                {% for item in variant.variant_attributes.all %}
+                ["{{ item.attribute.name|escapejs }}", "{{ item.value.value|escapejs }}"],
+                {% endfor %}
+            {% endfor %}
+        ]{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    };
+</script>
+<script src="{% static 'js/compare.js' %}"></script>
+{% endblock main %}

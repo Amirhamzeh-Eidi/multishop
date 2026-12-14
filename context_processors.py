@@ -9,7 +9,11 @@ def context_processor(request):
     ).prefetch_related("children").order_by("name")
     user = request.user
     if user.is_authenticated:
-        user_wish_list_products = models.Product.objects.filter(wish_list_items__user=request.user)
+        user_wish_list_products = models.Product.objects.filter(wish_list_items__user=request.user, is_active=True)
     else:
         user_wish_list_products = []
-    return {"main_categories": main_categories, "user_wish_list_products": user_wish_list_products}
+    return {
+        "main_categories": main_categories,
+        "user_wish_list_products": user_wish_list_products,
+        "compare_list": request.session.get("compare_list", []),
+    }

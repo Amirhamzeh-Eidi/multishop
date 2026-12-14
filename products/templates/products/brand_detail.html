@@ -1,0 +1,20 @@
+{% extends 'products/product_list.html' %}
+{% load static %}
+{% block brand_header %}
+<div class="row px-xl-5">
+    <div class="col-12">
+        <div class="bg-light d-flex align-items-center p-4 mb-4">
+            {% if brand.image %}
+                <img src="{{ brand.image.url }}"
+                     alt="{{ brand.name }}"
+                     class="mr-4"
+                     style="width: 100px; height: 100px; object-fit: cover; border-radius: 0.5rem;">
+            {% endif %}
+            <div>
+                <h2 class="mb-1">{{ brand.name }}</h2>
+                <p class="text-muted mb-0">Browse all products from {{ brand.name }}.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock brand_header %}

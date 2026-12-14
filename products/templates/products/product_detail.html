@@ -4,91 +4,208 @@
     <div class="container-fluid pb-5">
         <div class="row px-xl-5">
             <div class="col-lg-5 mb-30">
-                {% if product.images.all.exists %}
-                <div id="product-carousel" class="carousel slide" data-ride="carousel">
-                    <div class="carousel-inner bg-light">
-                        {% for image in product.images.all %}
-                        <div class="carousel-item {% if forloop.first %}active{% endif %}">
-                            <img class="w-100 h-100" src="{{ image.image.url }}" alt="product-image">
+                {% with product_images=product.images.all %}
+                {% if product_images %}
+                <div class="product-gallery" id="product-gallery">
+                    <div id="product-carousel" class="carousel slide product-gallery-stage">
+                        <div class="carousel-inner bg-light">
+                            {% for image in product_images %}
+                            <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                                <img class="product-gallery-image"
+                                     src="{{ image.image.url }}"
+                                     alt="{{ product.name }} image {{ forloop.counter }}">
+                            </div>
+                            {% endfor %}
                         </div>
-                            {% endfor%}
+                        {% if product_images|length > 1 %}
+                        <a class="carousel-control-prev" href="#product-carousel" data-slide="prev">
+                            <i class="fa fa-2x fa-angle-left text-dark"></i>
+                            <span class="sr-only">Previous image</span>
+                        </a>
+                        <a class="carousel-control-next" href="#product-carousel" data-slide="next">
+                            <i class="fa fa-2x fa-angle-right text-dark"></i>
+                            <span class="sr-only">Next image</span>
+                        </a>
+                        {% endif %}
+                        <span class="product-gallery-zoom-hint">
+                            <i class="fa fa-search-plus mr-1"></i>Hover to zoom
+                        </span>
                     </div>
-                    <a class="carousel-control-prev" href="#product-carousel" data-slide="prev">
-                        <i class="fa fa-2x fa-angle-left text-dark"></i>
-                    </a>
-                    <a class="carousel-control-next" href="#product-carousel" data-slide="next">
-                        <i class="fa fa-2x fa-angle-right text-dark"></i>
-                    </a>
+                    {% if product_images|length > 1 %}
+                    <div class="product-gallery-thumbs" role="group" aria-label="Product image thumbnails">
+                        {% for image in product_images %}
+                        <button type="button"
+                                class="product-gallery-thumb {% if forloop.first %}active{% endif %}"
+                                data-slide-to="{{ forloop.counter0 }}"
+                                aria-label="Show image {{ forloop.counter }}"
+                                aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                            <img src="{{ image.image.url }}" alt="" loading="lazy">
+                        </button>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
                 </div>
                 {% else %}
                     <img class="w-100 h-100" src="{% static 'img/No-Product-Image-Available.png' %}" alt="product-image">
                 {% endif %}
+                {% endwith %}
             </div>
 
             <div class="col-lg-7 h-auto mb-30">
                 <div class="h-100 bg-light p-30">
-                    <h3>{{ product.name }}</h3>
-                    <p class="mb-4">{{ product.short_description }}</p><br><br>
-                    <h3 id="variant-price" class="font-weight-semi-bold mb-4">
-                        please first choose the attributes
-                    </h3>
-
-                    <span id="variant-stock" class="bg-secondary text-dark"></span>
-                    <p id="variant-message"></p>
-                    <div id="variant-selector"
-                         data-url="{% url 'products:variant_detail' product.slug %}">
-
-                        {% for attribute_id, attribute in attributes.items %}
-
-                            <div class="d-flex mb-3">
-
-                                <strong class="text-dark mr-3">
-                                    {{ attribute.name }}:
-                                </strong>
-
-                                {% for value in attribute.values %}
-
-                                    <div class="custom-control custom-radio custom-control-inline">
-
-                                        <input
-                                            type="radio"
-                                            class="custom-control-input variant-option"
-                                            id="attribute-{{ attribute_id }}-value-{{ value.id }}"
-                                            name="attribute_{{ attribute_id }}"
-                                            value="{{ value.id }}"
-                                        >
-
-                                        <label
-                                            class="custom-control-label"
-                                            for="attribute-{{ attribute_id }}-value-{{ value.id }}">
-                                            {{ value.value }}
-                                        </label>
-
-                                    </div>
-
-                                {% endfor %}
-
-                            </div>
-
-                        {% endfor %}
-
-                    </div>
-                    <div class="d-flex align-items-center mb-4 pt-2">
-                        <div class="input-group quantity mr-3" style="width: 130px;">
-                            <div class="input-group-btn">
-                                <button class="btn btn-primary btn-minus">
-                                    <i class="fa fa-minus"></i>
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h3 class="mb-0 mr-3">{{ product.name }}</h3>
+                        <div class="d-flex">
+                            <form method="post" action="{% url 'accounts:manage_wish_list' %}" class="ml-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <button type="submit"
+                                        class="btn btn-square {% if product in user_wish_list_products %}btn-danger{% else %}btn-outline-dark{% endif %}"
+                                        title="{% if product in user_wish_list_products %}Remove from wishlist{% else %}Add to wishlist{% endif %}"
+                                        aria-label="{% if product in user_wish_list_products %}Remove from wishlist{% else %}Add to wishlist{% endif %}"
+                                        aria-pressed="{% if product in user_wish_list_products %}true{% else %}false{% endif %}">
+                                    <i class="{% if product in user_wish_list_products %}fas{% else %}far{% endif %} fa-heart"></i>
                                 </button>
-                            </div>
-                            <input type="text" class="form-control bg-secondary border-0 text-center" value="1">
-                            <div class="input-group-btn">
-                                <button class="btn btn-primary btn-plus">
-                                    <i class="fa fa-plus"></i>
+                            </form>
+                            <form method="post" action="{% url 'products:compare_managers' %}" class="ml-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <button type="submit"
+                                        class="btn btn-square {% if product.id in compare_list %}btn-primary{% else %}btn-outline-dark{% endif %}"
+                                        title="{% if product.id in compare_list %}Remove from compare{% else %}Add to compare{% endif %}"
+                                        aria-label="{% if product.id in compare_list %}Remove from compare{% else %}Add to compare{% endif %}"
+                                        aria-pressed="{% if product.id in compare_list %}true{% else %}false{% endif %}">
+                                    <i class="fa {% if product.id in compare_list %}fa-sync-alt active{% else %}fa-sync-alt{% endif %}"></i>
                                 </button>
-                            </div>
+                            </form>
                         </div>
-                        <button class="btn btn-primary px-3"><i class="fa fa-shopping-cart mr-1"></i> Add To
-                            Cart</button>
+                    </div>
+                    <p class="mb-4">{{ product.short_description }}</p><br><br>
+                    <div class="product-purchase" id="product-purchase">
+                        <div id="product-price" class="mb-4 d-flex align-items-center">
+                            {% if attributes %}
+                                <h3 class="font-weight-semi-bold mb-0">&mdash;</h3>
+                            {% else %}
+                                {% with first_variant=product.variants.first %}
+                                    {% if first_variant %}
+                                        <h3 class="font-weight-semi-bold mb-0">${{ first_variant.price }}</h3>
+                                        {% if first_variant.compare_at_price %}
+                                            <h6 class="text-muted ml-2 mb-0">
+                                                <del>${{ first_variant.compare_at_price }}</del>
+                                            </h6>
+                                        {% endif %}
+                                    {% else %}
+                                        <h3 class="font-weight-semi-bold mb-0">&mdash;</h3>
+                                    {% endif %}
+                                {% endwith %}
+                            {% endif %}
+                        </div>
+                        <span id="product-stock" class="bg-secondary text-dark" aria-live="polite">
+                            {% if not attributes %}
+                                {% with first_variant=product.variants.first %}
+                                    {% if first_variant %}
+                                        {% if first_variant.stock > 0 %}
+                                            Stock: {{ first_variant.stock }}
+                                        {% else %}
+                                            Out of stock
+                                        {% endif %}
+                                    {% endif %}
+                                {% endwith %}
+                            {% endif %}
+                        </span>
+                        <p id="product-message" class="mb-3" role="status" aria-live="polite">
+                            {% if attributes %}
+                                Please select all required attributes to see the price and availability.
+                            {% elif not product.variants.all %}
+                                This product is currently unavailable.
+                            {% endif %}
+                        </p>
+                        <div id="variant-selector"
+                             data-url="{% url 'products:variant_detail' product.slug %}"
+                             data-has-attributes="{% if attributes %}true{% else %}false{% endif %}">
+
+                            {% for attribute_id, attribute in attributes.items %}
+
+                                <div class="d-flex mb-3">
+
+                                    <strong class="text-dark mr-3">
+                                        {{ attribute.name }}:
+                                    </strong>
+
+                                    {% for value in attribute.values %}
+
+                                        <div class="custom-control custom-radio custom-control-inline">
+
+                                            <input
+                                                type="radio"
+                                                class="custom-control-input variant-option"
+                                                id="attribute-{{ attribute_id }}-value-{{ value.id }}"
+                                                name="attribute_{{ attribute_id }}"
+                                                value="{{ value.id }}"
+                                            >
+
+                                            <label
+                                                class="custom-control-label"
+                                                for="attribute-{{ attribute_id }}-value-{{ value.id }}">
+                                                {{ value.value }}
+                                            </label>
+
+                                        </div>
+
+                                    {% endfor %}
+
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                        <div id="product-variants-data" class="d-none" aria-hidden="true">
+                            {% for variant in product.variants.all %}
+                                <span class="product-variant-data"
+                                      data-variant-id="{{ variant.id }}"
+                                      data-price="{{ variant.price }}"
+                                      data-stock="{{ variant.stock }}"
+                                      data-compare-at-price="{% if variant.compare_at_price %}{{ variant.compare_at_price }}{% endif %}"></span>
+                            {% endfor %}
+                        </div>
+
+                        <div class="d-flex align-items-center mb-4 pt-2">
+                            <div class="input-group quantity mr-3" id="product-quantity-group" style="width: 130px;">
+                                <div class="input-group-btn">
+                                    <button type="button"
+                                            id="quantity-minus"
+                                            class="btn btn-primary btn-minus"
+                                            aria-label="Decrease quantity"
+                                            disabled>
+                                        <i class="fa fa-minus"></i>
+                                    </button>
+                                </div>
+                                <input type="text"
+                                       id="product-quantity"
+                                       class="form-control bg-secondary border-0 text-center"
+                                       value="1"
+                                       inputmode="numeric"
+                                       autocomplete="off"
+                                       aria-label="Quantity"
+                                       disabled>
+                                <div class="input-group-btn">
+                                    <button type="button"
+                                            id="quantity-plus"
+                                            class="btn btn-primary btn-plus"
+                                            aria-label="Increase quantity"
+                                            disabled>
+                                        <i class="fa fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="button"
+                                    id="add-to-cart-btn"
+                                    class="btn btn-primary px-3"
+                                    disabled>
+                                <i class="fa fa-shopping-cart mr-1"></i> Add To Cart
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -128,6 +245,64 @@
                             </div>
                         </div>
                         <div class="tab-pane fade" id="tab-pane-3">
+                            <div class="border rounded bg-white p-4 mb-4">
+                                <div class="row align-items-center">
+                                    <div class="col-md-3 text-center mb-3 mb-md-0">
+                                        <h2 class="mb-1">{{ rating.avg_rate|floatformat:2|slice:":3"|default:"0.0" }}</h2>
+                                        <div class="text-warning mb-1">
+                                            {% for star in "12345"|make_list %}
+                                                {% if forloop.counter <= rating.avg_rate %}
+                                                    <i class="fas fa-star"></i>
+                                                {% else %}
+                                                    <i class="far fa-star"></i>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                        <small class="text-muted">{{ rating.rate_count }} reviews</small>
+                                    </div>
+                                    <div class="col-md-9">
+                                        {% if rating.rate_count %}
+                                            <div class="d-flex align-items-center mb-2">
+                                                <small class="mr-2" style="width: 55px;">5 stars</small>
+                                                <div class="progress flex-grow-1" style="height: 8px;">
+                                                    <div class="progress-bar bg-warning" style="width: {% widthratio rating.five_stars rating.rate_count 100 %}%"></div>
+                                                </div>
+                                                <small class="ml-2 text-muted" style="width: 25px;">{{ rating.five_stars }}</small>
+                                            </div>
+                                            <div class="d-flex align-items-center mb-2">
+                                                <small class="mr-2" style="width: 55px;">4 stars</small>
+                                                <div class="progress flex-grow-1" style="height: 8px;">
+                                                    <div class="progress-bar bg-warning" style="width: {% widthratio rating.four_stars rating.rate_count 100 %}%"></div>
+                                                </div>
+                                                <small class="ml-2 text-muted" style="width: 25px;">{{ rating.four_stars }}</small>
+                                            </div>
+                                            <div class="d-flex align-items-center mb-2">
+                                                <small class="mr-2" style="width: 55px;">3 stars</small>
+                                                <div class="progress flex-grow-1" style="height: 8px;">
+                                                    <div class="progress-bar bg-warning" style="width: {% widthratio rating.three_stars rating.rate_count 100 %}%"></div>
+                                                </div>
+                                                <small class="ml-2 text-muted" style="width: 25px;">{{ rating.three_stars }}</small>
+                                            </div>
+                                            <div class="d-flex align-items-center mb-2">
+                                                <small class="mr-2" style="width: 55px;">2 stars</small>
+                                                <div class="progress flex-grow-1" style="height: 8px;">
+                                                    <div class="progress-bar bg-warning" style="width: {% widthratio rating.two_stars rating.rate_count 100 %}%"></div>
+                                                </div>
+                                                <small class="ml-2 text-muted" style="width: 25px;">{{ rating.two_stars }}</small>
+                                            </div>
+                                            <div class="d-flex align-items-center">
+                                                <small class="mr-2" style="width: 55px;">1 star</small>
+                                                <div class="progress flex-grow-1" style="height: 8px;">
+                                                    <div class="progress-bar bg-warning" style="width: {% widthratio rating.one_star rating.rate_count 100 %}%"></div>
+                                                </div>
+                                                <small class="ml-2 text-muted" style="width: 25px;">{{ rating.one_star }}</small>
+                                            </div>
+                                        {% else %}
+                                            <p class="text-muted mb-0">No ratings yet.</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
                             <div class="row">
                                 <div class="col-md-6">
                                     <h4 class="mb-4">{{ product.reviews.count }} review for {{ product.name }}</h4>
@@ -136,6 +311,17 @@
                                         <img src="{% if review.user.profile %}{{ review.user.profile.url }}{% else %}{% static 'img/No-Profile-image.jpg' %}{% endif %}" alt="Image" class="img-fluid mr-3 mt-1" style="width: 45px;">
                                         <div class="media-body">
                                             <h6>{{ review.user.phone}}<small> - <i>{{ review.created_at|date:"d F Y" }}</i></small></h6>
+                                            {% if review.rate %}
+                                                <div class="review-rating mb-2" aria-label="Rated {{ review.rate }} out of 5 stars">
+                                                    {% for star in "12345"|make_list %}
+                                                        {% if forloop.counter <= review.rate %}
+                                                            <i class="fas fa-star text-warning"></i>
+                                                        {% else %}
+                                                            <i class="far fa-star text-warning"></i>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
                                             <p>{{ review.body }}</p>
                                             <button class="btn btn-primary " onclick="setParentComment('{{ review.id }}', '{{ review.user.phone }}', '{{ review.body|escapejs }}')" type="button" >reply</button>
                                         </div>
@@ -159,13 +345,40 @@
                                     {% endfor %}
                                 </div>
                                 <div class="col-md-6">
+                                    {% if messages %}
+                                        {% for message in messages %}
+                                            <div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %} alert-dismissible fade show" role="alert">
+                                                {{ message }}
+                                                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                        {% endfor %}
+                                    {% endif %}
+
                                     <h4 class="mb-4">Leave a review</h4>
                                     <div id="reply-info" style="display: none;">
                                         <span id="reply-text"></span>
                                         <button type="button" onclick="cancelReply()">Cancel</button>
                                     </div>
-                                    <form method="post" action="{% url 'products:add_review' product.slug%}">
+                                    <form method="post" action="{% url 'products:add_review' slug=product.slug pk=product.id%}">
                                         {% csrf_token %}
+                                        <div class="form-group" id="review-rating-wrapper">
+                                            <label class="d-block">Your Rating *</label>
+                                            <div class="star-rating">
+                                                {% for value in "12345"|make_list %}
+                                                    <input type="radio"
+                                                           id="rating-{{ value }}"
+                                                           name="rate"
+                                                           value="{{ value }}">
+                                                    <label for="rating-{{ value }}"
+                                                           data-value="{{ value }}">
+                                                        <i class="fas fa-star" aria-hidden="true"></i>
+                                                        <span class="sr-only">{{ value }} out of 5</span>
+                                                    </label>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
                                         <div class="form-group">
                                             <label for="message">Your Review *</label>
                                             <textarea id="message" name="body" cols="30" rows="5" class="form-control"></textarea>
@@ -286,6 +499,77 @@
         </div>
     </div>
 <script>
+    function paintRating(value) {
+        const wrapper = document.getElementById("review-rating-wrapper");
+
+        if (!wrapper) {
+            return;
+        }
+
+        wrapper.querySelectorAll(".star-rating label").forEach(function (label) {
+            label.classList.toggle(
+                "active",
+                Number(label.dataset.value) <= Number(value)
+            );
+        });
+    }
+
+    function initRating() {
+        const wrapper = document.getElementById("review-rating-wrapper");
+
+        if (!wrapper) {
+            return;
+        }
+
+        const ratingInputs = wrapper.querySelectorAll('input[name="rate"]');
+        const ratingLabels = wrapper.querySelectorAll(".star-rating label");
+        const ratingContainer = wrapper.querySelector(".star-rating");
+
+        ratingInputs.forEach(function (input) {
+            input.addEventListener("change", function () {
+                paintRating(this.value);
+            });
+        });
+
+        ratingLabels.forEach(function (label) {
+            label.addEventListener("mouseenter", function () {
+                paintRating(this.dataset.value);
+            });
+        });
+
+        ratingContainer.addEventListener("mouseleave", function () {
+            const checked = wrapper.querySelector('input[name="rate"]:checked');
+            paintRating(checked ? checked.value : 0);
+        });
+
+        const checked = wrapper.querySelector('input[name="rate"]:checked');
+        paintRating(checked ? checked.value : 0);
+    }
+
+    function setRatingEnabled(enabled) {
+        const wrapper = document.getElementById("review-rating-wrapper");
+
+        if (!wrapper) {
+            return;
+        }
+
+        wrapper.classList.toggle("d-none", !enabled);
+
+        wrapper.querySelectorAll('input[name="rate"]').forEach(function (input) {
+            input.disabled = !enabled;
+
+            if (!enabled) {
+                input.checked = false;
+            }
+        });
+
+        if (!enabled) {
+            paintRating(0);
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", initRating);
+
     function setParentComment(commentId, username, commentText) {
 
     document.getElementById("parent-comment").value = commentId;
@@ -298,6 +582,7 @@
         `Yor are replying to ${username}: ${shortText}`;
 
     document.getElementById("reply-info").style.display = "block";
+    setRatingEnabled(false);
 }
 
 function cancelReply() {
@@ -305,80 +590,9 @@ function cancelReply() {
     document.getElementById("parent-comment").value = "";
 
     document.getElementById("reply-info").style.display = "none";
+    setRatingEnabled(true);
 }
 </script>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    const selector = document.getElementById("variant-selector");
-
-    const priceElement = document.getElementById("variant-price");
-    const stockElement = document.getElementById("variant-stock");
-    const messageElement = document.getElementById("variant-message");
-
-    const url = selector.dataset.url;
-
-    selector.addEventListener("change", function () {
-
-        // دریافت ویژگی های انتخاب شده
-        const selectedAttributes = {};
-
-        const selectedInputs = selector.querySelectorAll(
-            ".variant-option:checked"
-        );
-
-        selectedInputs.forEach(function (input) {
-            selectedAttributes[input.name] = input.value;
-        });
-
-        // بررسی انتخاب شدن تمام ویژگی ها
-        const allInputs = selector.querySelectorAll(".variant-option");
-
-        const attributeNames = new Set();
-
-        allInputs.forEach(function (input) {
-            attributeNames.add(input.name);
-        });
-
-        if (Object.keys(selectedAttributes).length !== attributeNames.size) {
-            priceElement.textContent = "choose all attributes";
-            stockElement.textContent = "";
-            messageElement.textContent = "";
-            return;
-        }
-
-        // تبدیل اطلاعات به Query String
-        const params = new URLSearchParams(selectedAttributes);
-
-        // ارسال درخواست به Django
-        fetch(`${url}?${params.toString()}`)
-            .then(response => response.json())
-            .then(data => {
-
-                if (data.available) {
-
-                    priceElement.textContent = data.price + "$";
-                    stockElement.textContent = "stock: " + data.stock;
-                    messageElement.textContent = "";
-
-                } else {
-
-                    priceElement.textContent = "Not available";
-                    stockElement.textContent = "";
-                    messageElement.textContent = "";
-
-                }
-
-            })
-            .catch(error => {
-                console.error(error);
-                messageElement.textContent = "Error";
-            });
-
-    });
-
-});
-</script>
-
+<script src="{% static 'js/product_detail.js' %}?v=20261207"></script>
 
 {% endblock main %}

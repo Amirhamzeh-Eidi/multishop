@@ -1,0 +1,15 @@
+{% for child in children %}
+<li class="category-tree-item">
+    <div class="d-flex align-items-center justify-content-between">
+        <a class="category-tree-link" href="{{ child.get_absolute_url }}">
+            <i class="fa fa-angle-right mr-2 text-muted"></i>{{ child.name }}
+        </a>
+        <span class="badge badge-light category-count-badge">{{ child.product_count }}</span>
+    </div>
+    {% if child.child_categories %}
+        <ul class="list-unstyled category-tree category-tree-nested mb-0">
+            {% include "products/partials/category_tree.html" with children=child.child_categories %}
+        </ul>
+    {% endif %}
+</li>
+{% endfor %}

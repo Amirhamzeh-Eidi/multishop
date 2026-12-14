@@ -298,3 +298,271 @@
     position: absolute;
     float: none;
 }
+
+/* Review rating */
+.review-rating i {
+    font-size: 14px;
+}
+
+.star-rating {
+    display: inline-flex;
+    align-items: center;
+}
+
+.star-rating input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.star-rating label {
+    color: #c7c7c7;
+    cursor: pointer;
+    font-size: 22px;
+    line-height: 1;
+    margin: 0 2px;
+    transition: color 0.15s ease;
+}
+
+.star-rating label.active {
+    color: #ffc107;
+}
+
+.star-rating input:focus + label {
+    outline: 2px solid #007bff;
+    outline-offset: 2px;
+}
+
+/* Product detail purchase controls */
+.product-purchase .quantity button:disabled,
+.product-purchase #add-to-cart-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.product-purchase .quantity input:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.product-purchase #product-stock:empty {
+    display: none;
+}
+
+.product-purchase #product-message {
+    min-height: 1.5rem;
+}
+
+/* ==========================================================================
+   Consistent product image sizing
+   ========================================================================== */
+
+/* Product cards (grid, list view and related products) */
+.product-item .product-img {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #fff;
+}
+
+.product-item .product-img img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transform-origin: center;
+}
+
+/* Make cards in a grid row the same height */
+#product-grid .product-item {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+#product-grid .product-item > .text-center {
+    flex: 1 1 auto;
+}
+
+/* Product detail image gallery */
+.product-gallery {
+    position: relative;
+}
+
+.product-gallery .carousel-inner {
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #f8f9fa;
+    border-radius: 0.5rem;
+}
+
+.product-gallery .carousel-item {
+    height: 100%;
+}
+
+.product-gallery .carousel-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transform-origin: center;
+    transition: transform .3s ease;
+}
+
+.product-gallery-stage.is-zooming .carousel-item.active img {
+    transform: scale(2);
+}
+
+.product-gallery .carousel-control-prev,
+.product-gallery .carousel-control-next {
+    width: 12%;
+}
+
+.product-gallery-zoom-hint {
+    position: absolute;
+    right: .75rem;
+    bottom: .75rem;
+    padding: .25rem .6rem;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .55);
+    color: #fff;
+    font-size: .75rem;
+    line-height: 1.4;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity .2s ease, transform .2s ease;
+}
+
+.product-gallery:hover .product-gallery-zoom-hint {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.product-gallery-stage.is-zooming .product-gallery-zoom-hint {
+    opacity: 0;
+}
+
+@media (hover: none), (pointer: coarse) {
+    .product-gallery-zoom-hint {
+        display: none;
+    }
+}
+
+.product-gallery-thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: .5rem;
+    margin-top: .75rem;
+}
+
+.product-gallery-thumb {
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: .375rem;
+    background: #f8f9fa;
+    line-height: 0;
+    overflow: hidden;
+    cursor: pointer;
+    opacity: .7;
+    transition: border-color .2s ease, opacity .2s ease;
+}
+
+.product-gallery-thumb img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+}
+
+.product-gallery-thumb:hover,
+.product-gallery-thumb:focus-visible {
+    opacity: 1;
+    border-color: #ced4da;
+    outline: none;
+}
+
+.product-gallery-thumb.active {
+    opacity: 1;
+    border-color: #FFD333;
+}
+
+/* Product detail placeholder when the product has no images */
+.col-lg-5 > img.w-100.h-100 {
+    width: 100%;
+    height: auto !important;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    background: #f8f9fa;
+    border-radius: 0.5rem;
+}
+
+/* ==========================================================================
+   Category overview page
+   ========================================================================== */
+
+.category-hero {
+    border: 1px solid #f1f1f1;
+    border-radius: 0.5rem;
+}
+
+.category-hero-stat {
+    min-width: 90px;
+}
+
+.category-card {
+    border: 1px solid #f1f1f1;
+    border-radius: 0.5rem;
+    transition: box-shadow .2s ease, transform .2s ease;
+}
+
+.category-card:hover {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .08);
+    transform: translateY(-2px);
+}
+
+.category-tree-item {
+    padding: .45rem 0;
+    border-bottom: 1px dashed #e9ecef;
+}
+
+.category-tree-item:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.category-tree-link {
+    color: #343a40;
+    font-weight: 500;
+}
+
+.category-tree-link:hover,
+.category-tree-link:focus {
+    color: #212529;
+    text-decoration: none;
+}
+
+.category-tree-link:hover i,
+.category-tree-link:focus i {
+    color: #FFD333 !important;
+}
+
+.category-tree-nested {
+    margin-top: .4rem;
+    margin-left: 1rem;
+    padding-left: 1rem;
+    border-left: 2px solid #f1f1f1;
+}
+
+.category-tree-nested .category-tree-link {
+    font-size: 90%;
+}
+
+.category-count-badge {
+    min-width: 28px;
+    font-weight: 600;
+}
