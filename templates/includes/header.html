@@ -63,16 +63,6 @@
 
                     </div>
                 </div>
-                {% comment %} <div class="btn-group">
-                    <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-toggle="dropdown">My Account</button>
-                    <div class="dropdown-menu dropdown-menu-right">
-                        <button class="dropdown-item" type="button">Sign in</button>
-                        <button class="dropdown-item" type="button">Sign up</button>
-                        <form action="{% url 'accounts:user_logout' %}" method="post">{% csrf_token %}
-                            <button type="submit" class="dropdown-item btn btn-outline-danger">Logout</button>
-                        </form>
-                    </div>
-                </div> {% endcomment %}
             </div>
             <div class="d-inline-flex align-items-center d-block d-lg-none">
                 <a href="{% url 'products:compare_products' %}" class="btn px-0 ml-2" title="Compare">
@@ -83,7 +73,7 @@
                     <i class="fas fa-heart text-dark"></i>
                     <span class="badge text-dark border border-dark rounded-circle" style="padding-bottom: 2px;">0</span>
                 </a>
-                <a href="" class="btn px-0 ml-2">
+                <a href="{% url 'carts:cart_detail' %}" class="btn px-0 ml-2">
                     <i class="fas fa-shopping-cart text-dark"></i>
                     <span class="badge text-dark border border-dark rounded-circle" style="padding-bottom: 2px;">0</span>
                 </a>
@@ -174,7 +164,7 @@
                         <div class="nav-item dropdown">
                             <a href="#" class="nav-link dropdown-toggle {% if request.resolver_match.url_name == "user_wish_list" %}active{% endif %}" data-toggle="dropdown">Pages <i class="fa fa-angle-down mt-1"></i></a>
                             <div class="dropdown-menu rounded-0 border-0 m-0 bg-secondary">
-                                <a href="cart.html" class="dropdown-item">Shopping Cart</a>
+                                <a href="{% url 'carts:cart_detail' %}" class="dropdown-item">Shopping Cart</a>
                                 <a href="checkout.html" class="dropdown-item">Checkout</a>
                             </div>
                         </div>
@@ -189,9 +179,9 @@
                             <i class="fa fa-sync-alt text-primary"></i>
                             <span class="badge text-secondary border border-secondary rounded-circle" style="padding-bottom: 2px;">{{ request.session.compare_list|length }}</span>
                         </a>
-                        <a href="" class="btn px-0 ml-3">
+                        <a href="{% url 'carts:cart_detail' %}" class="btn px-0 ml-3">
                             <i class="fas fa-shopping-cart text-primary"></i>
-                            <span class="badge text-secondary border border-secondary rounded-circle" style="padding-bottom: 2px;">0</span>
+                            <span class="badge text-secondary border border-secondary rounded-circle" style="padding-bottom: 2px;">{{ request.user.cart.first.items.count }}</span>
                         </a>
                     </div>
                 </div>
@@ -222,6 +212,9 @@
                 {% endif %}
                 {% if request.resolver_match.url_name == "user_wish_list" %}
                 <a class="breadcrumb-item text-dark" href="{% url 'accounts:user_wish_list' %}{% querystring %}">Wish List</a>
+                {% endif %}
+                {% if request.resolver_match.url_name == "cart_detail" %}
+                <a class="breadcrumb-item text-dark" href="{% url 'carts:cart_detail' %}{% querystring %}">Cart</a>
                 {% endif %}
             </nav>
         </div>

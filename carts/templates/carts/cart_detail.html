@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block main %}
+    <div class="container-fluid">
+        <div class="row px-3 px-xl-5">
+            <div class="col-12 col-lg-8 mb-4 mb-lg-5">
+                {% if object.items.exists %}
+                    <div class="d-none d-md-block table-responsive">
+                        <table class="table table-light table-borderless table-hover text-center mb-0">
+                            <thead class="thead-dark">
+                                <tr>
+                                    <th>Products</th>
+                                    <th>Price</th>
+                                    <th>Quantity</th>
+                                    <th>Total</th>
+                                    <th>Remove</th>
+                                </tr>
+                            </thead>
+                            <tbody class="align-middle">
+                            {% for cart_item in object.items.all %}
+                                <tr>
+                                    <td class="align-middle text-left">
+                                        <a href="{{ cart_item.variant.product.get_absolute_url }}" class="d-flex align-items-center text-dark text-decoration-none">
+                                            <img src="{{ cart_item.variant.product.images.first.image.url }}" alt="{{ cart_item.variant.product.name }}" class="rounded mr-3" style="width:50px;height:50px;object-fit:cover;">
+                                            <div>
+                                                <span class="d-block">{{ cart_item.variant.product.name }}</span>
+                                                {% if cart_item.variant.variant_attributes.all %}
+                                                    <small class="text-muted">
+                                                        {% for va in cart_item.variant.variant_attributes.all %}
+                                                            {{ va.attribute.name }}: {{ va.value.value }}{% if not forloop.last %}, {% endif %}
+                                                        {% endfor %}
+                                                    </small>
+                                                {% endif %}
+                                            </div>
+                                        </a>
+                                    </td>
+                                    <td class="align-middle text-nowrap">${{ cart_item.variant.price }}</td>
+                                    <td class="align-middle">
+                                        <div class="input-group quantity mx-auto" style="width:110px;">
+                                            <div class="input-group-btn">
+                                                <form action="{% url 'carts:manage-cart-item' %}" method="POST">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="decrease">
+                                                    <input type="hidden" name="variant_id" value="{{ cart_item.variant.id }}">
+                                                    <button class="btn btn-sm btn-primary btn-minus" type="submit" aria-label="Decrease quantity"><i class="fa fa-minus"></i></button>
+                                                </form>
+                                            </div>
+                                            <input type="text" class="form-control form-control-sm bg-secondary border-0 text-center" value="{{ cart_item.quantity }}" aria-label="Quantity">
+                                            <div class="input-group-btn">
+                                                <form action="{% url 'carts:manage-cart-item' %}" method="POST">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="increase">
+                                                    <input type="hidden" name="variant_id" value="{{ cart_item.variant.id }}">
+                                                    <button class="btn btn-sm btn-primary btn-plus" type="submit" aria-label="Increase quantity"><i class="fa fa-plus"></i></button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="align-middle text-nowrap">${{ cart_item.line_total }}</td>
+                                    <td class="align-middle">
+                                        <form action="{% url 'carts:manage-cart-item' %}" method="POST">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="remove">
+                                            <input type="hidden" name="variant_id" value="{{ cart_item.variant.id }}">
+                                            <button class="btn btn-sm btn-danger" type="submit" aria-label="Remove item"><i class="fa fa-times"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-md-none">
+                    {% for cart_item in object.items.all %}
+                        <div class="card mb-3">
+                            <div class="card-body p-3">
+                                <div class="d-flex align-items-center">
+                                    <a href="{{ cart_item.variant.product.get_absolute_url }}" class="d-flex align-items-center text-dark text-decoration-none flex-grow-1" style="min-width:0;">
+                                        <img src="{{ cart_item.variant.product.images.first.image.url }}" alt="{{ cart_item.variant.product.name }}" class="rounded mr-3" style="width:64px;height:64px;object-fit:cover;">
+                                        <div style="min-width:0;">
+                                            <h6 class="mb-1">{{ cart_item.variant.product.name }}</h6>
+                                            {% if cart_item.variant.variant_attributes.all %}
+                                                <small class="text-muted d-block">
+                                                    {% for va in cart_item.variant.variant_attributes.all %}
+                                                        {{ va.attribute.name }}: {{ va.value.value }}{% if not forloop.last %}, {% endif %}
+                                                    {% endfor %}
+                                                </small>
+                                            {% endif %}
+                                            <small class="text-muted">${{ cart_item.variant.price }} each</small>
+                                        </div>
+                                    </a>
+                                    <form action="{% url 'carts:manage-cart-item' %}" method="POST" class="ml-2">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="remove">
+                                        <input type="hidden" name="variant_id" value="{{ cart_item.variant.id }}">
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove item"><i class="fa fa-times"></i></button>
+                                    </form>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                                    <div class="input-group quantity" style="width:120px;">
+                                        <div class="input-group-btn">
+                                            <form action="{% url 'carts:manage-cart-item' %}" method="POST">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="decrease">
+                                                <input type="hidden" name="variant_id" value="{{ cart_item.variant.id }}">
+                                                <button class="btn btn-sm btn-primary btn-minus" type="submit" aria-label="Decrease quantity"><i class="fa fa-minus"></i></button>
+                                            </form>
+                                        </div>
+                                        <input type="text" class="form-control form-control-sm bg-secondary border-0 text-center" value="{{ cart_item.quantity }}" aria-label="Quantity">
+                                        <div class="input-group-btn">
+                                            <form action="{% url 'carts:manage-cart-item' %}" method="POST">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="increase">
+                                                <input type="hidden" name="variant_id" value="{{ cart_item.variant.id }}">
+                                                <button class="btn btn-sm btn-primary btn-plus" type="submit" aria-label="Increase quantity"><i class="fa fa-plus"></i></button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    <strong class="text-nowrap">${{ cart_item.line_total }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="bg-light p-4 p-md-5 text-center">
+                        <i class="fas fa-shopping-cart fa-3x text-muted mb-3 d-block"></i>
+                        <h5 class="mb-3">Your cart is empty</h5>
+                        <a href="{% url 'products:product_list' %}" class="btn btn-primary">Continue shopping</a>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="col-12 col-lg-4">
+                <form class="mb-4" action="">
+                    <div class="input-group">
+                        <input type="text" class="form-control border-0 p-3 p-md-4" placeholder="Coupon Code" aria-label="Coupon Code">
+                        <div class="input-group-append">
+                            <button class="btn btn-primary" type="submit">Apply Coupon</button>
+                        </div>
+                    </div>
+                </form>
+                {% with default_address=request.user.addresses.all|dictsort:"is_default"|last %}
+                <div class="bg-light p-3 p-md-4 mb-4">
+                    <h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Shipping Address</span></h5>
+                    {% if default_address.is_default %}
+                        <div class="row no-gutters align-items-start">
+                            <div class="col-12 col-sm-8">
+                                <p class="mb-2 font-weight-medium">
+                                    <i class="fas fa-user text-primary mr-2"></i>{{ default_address.recipient_name }}
+                                </p>
+                                <p class="mb-2">
+                                    <i class="fas fa-phone text-primary mr-2"></i>{{ default_address.recipient_phone }}
+                                </p>
+                                <p class="mb-2">
+                                    <i class="fas fa-map-marker-alt text-primary mr-2"></i>{{ default_address.full_address }}, {{ default_address.city.name }}, {{ default_address.city.province.name }}
+                                </p>
+                                <p class="mb-0">
+                                    <i class="fas fa-envelope text-primary mr-2"></i>Postal code: {{ default_address.postal_code }}
+                                </p>
+                            </div>
+                            <div class="col-12 col-sm-4 mt-3 mt-sm-0">
+                                <a href="{% url 'accounts:addresses_list' %}" class="btn btn-outline-primary btn-sm btn-block">
+                                    <i class="fas fa-edit mr-1"></i>Change address
+                                </a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-3">
+                            <i class="fas fa-map-marker-alt fa-2x text-muted mb-3 d-block"></i>
+                            <p class="mb-3">You don't have a default shipping address yet.</p>
+                            <a href="{% url 'accounts:addresses_list' %}" class="btn btn-primary btn-sm px-4">
+                                <i class="fas fa-plus mr-1"></i>Add or choose a default address
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+                {% endwith %}
+                <h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Cart Summary</span></h5>
+                <div class="bg-light p-3 p-md-4 mb-5">
+                    <div class="border-bottom pb-2">
+                        <div class="d-flex justify-content-between mb-3">
+                            <h6>Subtotal</h6>
+                            <h6>${{ object.total}}</h6>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <h6 class="font-weight-medium">Shipping</h6>
+                            <h6 class="font-weight-medium">${{ object.shipping }}</h6>
+                        </div>
+                    </div>
+                    <div class="pt-2">
+                        <div class="d-flex justify-content-between mt-2">
+                            <h5>Total</h5>
+                            <h5>${{ object.grand_total }}</h5>
+                        </div>
+                        <button class="btn btn-block btn-primary font-weight-bold my-3 py-3">Proceed To Checkout</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Cart End -->
+{% endblock %}

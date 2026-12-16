@@ -169,12 +169,23 @@
                                       data-compare-at-price="{% if variant.compare_at_price %}{{ variant.compare_at_price }}{% endif %}"></span>
                             {% endfor %}
                         </div>
-
+                        <div id="cart-variant-qty" class="d-none" aria-hidden="true">
+                            {% if request.user.is_authenticated and request.user.cart.first %}
+                                {% for item in request.user.cart.first.items.all %}
+                                    <span data-variant-id="{{ item.variant_id }}" data-qty="{{ item.quantity }}"></span>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        <form action="{% url 'carts:manage-cart-item' %}" method="post" id="cart-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="variant_id" id="cart-variant-id" value="">
                         <div class="d-flex align-items-center mb-4 pt-2">
-                            <div class="input-group quantity mr-3" id="product-quantity-group" style="width: 130px;">
+                            <div class="input-group quantity mr-3 d-none" id="product-quantity-group" style="width: 130px;">
                                 <div class="input-group-btn">
-                                    <button type="button"
+                                    <button type="submit"
                                             id="quantity-minus"
+                                            name="action"
+                                            value="decrease"
                                             class="btn btn-primary btn-minus"
                                             aria-label="Decrease quantity"
                                             disabled>
@@ -190,8 +201,10 @@
                                        aria-label="Quantity"
                                        disabled>
                                 <div class="input-group-btn">
-                                    <button type="button"
+                                    <button type="submit"
                                             id="quantity-plus"
+                                            name="action"
+                                            value="increase"
                                             class="btn btn-primary btn-plus"
                                             aria-label="Increase quantity"
                                             disabled>
@@ -199,13 +212,16 @@
                                     </button>
                                 </div>
                             </div>
-                            <button type="button"
+                            <button type="submit"
                                     id="add-to-cart-btn"
+                                    name="action"
+                                    value="increase"
                                     class="btn btn-primary px-3"
                                     disabled>
                                 <i class="fa fa-shopping-cart mr-1"></i> Add To Cart
                             </button>
                         </div>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -345,16 +361,6 @@
                                     {% endfor %}
                                 </div>
                                 <div class="col-md-6">
-                                    {% if messages %}
-                                        {% for message in messages %}
-                                            <div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %} alert-dismissible fade show" role="alert">
-                                                {{ message }}
-                                                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                                    <span aria-hidden="true">&times;</span>
-                                                </button>
-                                            </div>
-                                        {% endfor %}
-                                    {% endif %}
 
                                     <h4 class="mb-4">Leave a review</h4>
                                     <div id="reply-info" style="display: none;">
@@ -593,6 +599,6 @@ function cancelReply() {
     setRatingEnabled(true);
 }
 </script>
-<script src="{% static 'js/product_detail.js' %}?v=20261207"></script>
+<script src="{% static 'js/product_detail.js' %}?v=20261217"></script>
 
 {% endblock main %}

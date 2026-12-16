@@ -161,7 +161,7 @@ class ProductVariant(models.Model):
             for item in self.variant_attributes.select_related("value")
         )
 
-        return f"{self.product.name} - {attributes or 'Default'}"
+        return f"{self.product.name} - {attributes or 'Default'} stock: {self.stock}"
 
 class ProductVariantAttribute(models.Model):
     variant = models.ForeignKey(

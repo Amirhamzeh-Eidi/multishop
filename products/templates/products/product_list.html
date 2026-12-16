@@ -175,9 +175,10 @@
                             <div class="product-img position-relative overflow-hidden">
                                 <img class="img-fluid w-100" src="{% if product.images.all %}{{ product.images.all.0.image.url }}{% else %}{% static 'img/No-Product-Image-Available.png' %}{% endif %}" alt="">
                                 <div class="product-action">
-                                    <form method="post">
+                                    <form method="post" action="{% url 'carts:manage-cart-item' %}">
                                         {% csrf_token %}
-                                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                                        <input type="hidden" name="action" value="increase">
+                                        <input type="hidden" name="variant_id" value="{{ product.variants.all.0.id }}">
                                         <button type="submit" class="btn btn-outline-dark btn-square"><i class="fa fa-shopping-cart"></i></button>
                                     </form>
                                     <form method="post" action="{% url 'accounts:manage_wish_list' %}">

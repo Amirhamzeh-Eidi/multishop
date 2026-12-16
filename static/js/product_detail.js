@@ -35,11 +35,29 @@
         var plusButton = document.getElementById("quantity-plus");
         var addToCartButton = document.getElementById("add-to-cart-btn");
         var variantsData = document.getElementById("product-variants-data");
+        var cartQtyData = document.getElementById("cart-variant-qty");
+        var cartVariantInput = document.getElementById("cart-variant-id");
 
         if (!priceElement || !stockElement || !messageElement || !quantityGroup ||
             !quantityInput || !minusButton || !plusButton || !addToCartButton) {
             return;
         }
+
+        function readCartQty() {
+            var cart = {};
+            if (!cartQtyData) {
+                return cart;
+            }
+
+            cartQtyData.querySelectorAll("[data-variant-id]").forEach(function (node) {
+                var qty = parseInt(node.dataset.qty, 10);
+                cart[String(node.dataset.variantId)] = Number.isFinite(qty) && qty > 0 ? qty : 0;
+            });
+
+            return cart;
+        }
+
+        var cartQty = readCartQty();
 
         var endpoint = selector.dataset.url;
         var hasAttributes = selector.dataset.hasAttributes === "true";
@@ -122,17 +140,39 @@
 
         function updateQuantityControls() {
             var purchasable = state.variantId !== null && state.stock > 0;
-            var hasValidQuantity = Number.isInteger(state.quantity) &&
-                state.quantity >= 1 &&
-                state.quantity <= state.stock;
+            var inCartQty = state.variantId ? (cartQty[state.variantId] || 0) : 0;
+            var inCart = inCartQty > 0;
 
-            quantityInput.disabled = !purchasable;
+            // Keep cart context in sync for the form submit.
+            if (cartVariantInput) {
+                cartVariantInput.value = state.variantId || "";
+                cartVariantInput.disabled = !state.variantId;
+            }
+            if (inCart) {
+                state.quantity = inCartQty;
+                quantityInput.value = String(inCartQty);
+            }
+
+            // Show add-to-cart only when the selected variant is not in the cart.
+            addToCartButton.classList.toggle("d-none", inCart);
+            addToCartButton.disabled = !purchasable || inCart;
+
+            // Show quantity controls only for a variant already in the cart.
+            quantityGroup.classList.toggle("d-none", !inCart);
+            quantityGroup.classList.toggle("is-disabled", !inCart);
+            quantityInput.disabled = true;
             quantityInput.max = purchasable ? String(state.stock) : "1";
-            minusButton.disabled = !purchasable || !hasValidQuantity || state.quantity <= 1;
-            plusButton.disabled = !purchasable || !hasValidQuantity || state.quantity >= state.stock;
-            addToCartButton.disabled = !purchasable || !hasValidQuantity;
 
-            quantityGroup.classList.toggle("is-disabled", !purchasable);
+            // When quantity is 1, the minus button becomes a trash/remove action.
+            var removeMode = inCart && inCartQty <= 1;
+            minusButton.disabled = !inCart || !state.variantId;
+            minusButton.value = removeMode ? "remove" : "decrease";
+            minusButton.setAttribute("aria-label", removeMode ? "Remove from cart" : "Decrease quantity");
+            minusButton.innerHTML = removeMode
+                ? '<i class="fa fa-trash"></i>'
+                : '<i class="fa fa-minus"></i>';
+
+            plusButton.disabled = !inCart || !purchasable || inCartQty >= state.stock;
         }
 
         function setQuantity(value) {
@@ -184,10 +224,14 @@
 
             setPrice(state.price, state.compareAtPrice);
             setStockDisplay();
-            setQuantity(1);
+
+            var inCartQty = state.variantId ? (cartQty[state.variantId] || 0) : 0;
+            state.quantity = inCartQty > 0 ? inCartQty : 1;
+            quantityInput.value = String(state.quantity);
+            updateQuantityControls();
 
             if (state.stock > 0) {
-                setMessage("", null);
+                setMessage(inCartQty > 0 ? "This item is in your cart." : "", inCartQty > 0 ? "text-success" : null);
             } else {
                 setMessage(MESSAGES.outOfStock, "text-danger");
             }
@@ -326,22 +370,33 @@
             }
 
             // The shared main.js quantity handler is attached during the bubble
-            // phase. Handling this click in the capture phase keeps it from
-            // changing the value a second time.
-            event.preventDefault();
+            // phase. These are real form submit buttons (so they work without JS),
+            // but in the page we stop the bubble to prevent main.js from changing
+            // the visible quantity value before/against the server action.
             event.stopPropagation();
 
-            if (button.disabled || state.variantId === null || state.stock <= 0) {
+            if (button.disabled || state.variantId === null) {
+                event.preventDefault();
                 return;
             }
 
-            var current = Number.isInteger(state.quantity) ? state.quantity : 1;
-
-            if (button === plusButton) {
-                setQuantity(current + 1);
-            } else {
-                setQuantity(current - 1);
+            // Allow decrease/remove even when out of stock; block increase only.
+            if (button === plusButton && state.stock <= 0) {
+                event.preventDefault();
             }
+        }
+
+        var cartForm = document.getElementById("cart-form");
+        if (cartForm) {
+            cartForm.addEventListener("submit", function (event) {
+                if (cartVariantInput && state.variantId) {
+                    cartVariantInput.value = state.variantId;
+                    cartVariantInput.disabled = false;
+                }
+                if (!state.variantId) {
+                    event.preventDefault();
+                }
+            });
         }
 
         function handleQuantityInput() {
@@ -383,9 +438,51 @@
         quantityInput.addEventListener("change", handleQuantityBlur);
         quantityInput.addEventListener("blur", handleQuantityBlur);
 
+        function storageKey() {
+            return "product-variant-selection:" + window.location.pathname;
+        }
+
+        function saveSelection() {
+            try {
+                sessionStorage.setItem(storageKey(), JSON.stringify(getSelectedAttributes()));
+            } catch (e) {}
+        }
+
+        function restoreSelection() {
+            var saved;
+
+            try {
+                saved = JSON.parse(sessionStorage.getItem(storageKey()) || "null");
+            } catch (e) {
+                saved = null;
+            }
+
+            if (!saved) {
+                return false;
+            }
+
+            var applied = false;
+            optionInputs.forEach(function (input) {
+                if (saved[input.name] && String(saved[input.name]) === String(input.value)) {
+                    input.checked = true;
+                    applied = true;
+                }
+            });
+
+            return applied;
+        }
+
         if (hasAttributes) {
-            resetSelection(MESSAGES.selectAttributes, "text-muted");
-            selector.addEventListener("change", handleAttributeChange);
+            selector.addEventListener("change", function () {
+                saveSelection();
+                handleAttributeChange();
+            });
+
+            if (restoreSelection()) {
+                handleAttributeChange();
+            } else {
+                resetSelection(MESSAGES.selectAttributes, "text-muted");
+            }
             return;
         }
 
