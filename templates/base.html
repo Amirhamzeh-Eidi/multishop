@@ -9,6 +9,14 @@
 <body>
     {% include "includes/header.html" %}
 
+    {% if messages %}
+    <div class="container-fluid px-xl-5 mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{% if 'error' in message.tags %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} mb-2">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     {% block main %}
     
     {% endblock main %}
