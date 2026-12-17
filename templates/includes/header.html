@@ -4,10 +4,11 @@
     <div class="row bg-secondary py-1 px-xl-5">
         <div class="col-lg-6 d-none d-lg-block">
             <div class="d-inline-flex align-items-center h-100">
-                <a class="text-body mr-3" href="">About</a>
-                <a class="text-body mr-3" href="">Contact</a>
-                <a class="text-body mr-3" href="">Help</a>
-                <a class="text-body mr-3" href="">FAQs</a>
+                { #}
+                <a class="text-body mr-3" href="{% url 'products:product_list' %}">Shop</a>
+                <a class="text-body mr-3" href="{% url 'products:category_list' %}">Categories</a>
+                <a class="text-body mr-3" href="{% url 'orders:order_list' %}">Orders</a>
+                <a class="text-body mr-3" href="{% url 'accounts:dashboard' %}">My Account</a>
             </div>
         </div>
         <div class="col-lg-6 text-center text-lg-right">
@@ -31,7 +32,7 @@
                                 Dashboard
                             </a>
 
-                            <a class="dropdown-item" href="#">
+                            <a class="dropdown-item" href="{% url 'orders:order_list' %}">
                                 Orders
                             </a>
 
@@ -39,7 +40,7 @@
                                 Addresses
                             </a>
 
-                            <a class="dropdown-item" href="#">
+                            <a class="dropdown-item" href="{% url 'accounts:user_wish_list' %}">
                                 Favorites
                             </a>
 
@@ -65,24 +66,26 @@
                 </div>
             </div>
             <div class="d-inline-flex align-items-center d-block d-lg-none">
+                { #}
                 <a href="{% url 'products:compare_products' %}" class="btn px-0 ml-2" title="Compare">
                     <i class="fa fa-sync-alt text-dark"></i>
                     <span class="badge text-dark border border-dark rounded-circle" style="padding-bottom: 2px;">{{ request.session.compare_list|length }}</span>
                 </a>
-                <a href="" class="btn px-0 ml-2">
+                <a href="{% url 'accounts:user_wish_list' %}" class="btn px-0 ml-2">
                     <i class="fas fa-heart text-dark"></i>
-                    <span class="badge text-dark border border-dark rounded-circle" style="padding-bottom: 2px;">0</span>
+                    <span class="badge text-dark border border-dark rounded-circle" style="padding-bottom: 2px;">{{ user_wish_list_products.count }}</span>
                 </a>
                 <a href="{% url 'carts:cart_detail' %}" class="btn px-0 ml-2">
                     <i class="fas fa-shopping-cart text-dark"></i>
-                    <span class="badge text-dark border border-dark rounded-circle" style="padding-bottom: 2px;">0</span>
+                    <span class="badge text-dark border border-dark rounded-circle" style="padding-bottom: 2px;">{% if request.user.is_authenticated %}{{ request.user.cart.first.items.count|default:0 }}{% else %}0{% endif %}</span>
                 </a>
             </div>
         </div>
     </div>
     <div class="row align-items-center bg-light py-3 px-xl-5 d-none d-lg-flex">
         <div class="col-lg-4">
-            <a href="" class="text-decoration-none">
+            { #}
+            <a href="{% url 'products:product_list' %}" class="text-decoration-none">
                 <span class="h1 text-uppercase text-primary bg-dark px-2">Multi</span>
                 <span class="h1 text-uppercase text-dark bg-primary px-2 ml-n1">Shop</span>
             </a>
@@ -148,7 +151,8 @@
         </div>
         <div class="col-lg-9">
             <nav class="navbar navbar-expand-lg bg-dark navbar-dark py-3 py-lg-0 px-0">
-                <a href="" class="text-decoration-none d-block d-lg-none">
+                { #}
+                <a href="{% url 'products:product_list' %}" class="text-decoration-none d-block d-lg-none">
                     <span class="h1 text-uppercase text-dark bg-light px-2">Multi</span>
                     <span class="h1 text-uppercase text-light bg-primary px-2 ml-n1">Shop</span>
                 </a>
@@ -157,18 +161,21 @@
                 </button>
                 <div class="collapse navbar-collapse justify-content-between" id="navbarCollapse">
                     <div class="navbar-nav mr-auto py-0">
-                        <a href="index.html" class="nav-item nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a>
-                        <a href="{% url 'products:product_list' %}{% if request.resolver_match.url_name == "product_list" %}{% querystring %}{% endif %}" class="nav-item nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}"">Shop</a>
+                        { #}
+                        <a href="{% url 'products:product_list' %}" class="nav-item nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}">Home</a>
+                        <a href="{% url 'products:product_list' %}{% if request.resolver_match.url_name == "product_list" %}{% querystring %}{% endif %}" class="nav-item nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}">Shop</a>
                         <a href="{% url 'products:category_list' %}" class="nav-item nav-link {% if request.resolver_match.url_name == 'category_list' %}active{% endif %}">Categories</a>
-                        <a href="detail.html" class="nav-item nav-link {% if request.resolver_match.url_name == 'product_detail' %}active{% endif %}"">Shop Detail</a>
+                        <a href="{% url 'products:compare_products' %}" class="nav-item nav-link {% if request.resolver_match.url_name == 'compare_products' %}active{% endif %}">Compare</a>
                         <div class="nav-item dropdown">
-                            <a href="#" class="nav-link dropdown-toggle {% if request.resolver_match.url_name == "user_wish_list" %}active{% endif %}" data-toggle="dropdown">Pages <i class="fa fa-angle-down mt-1"></i></a>
+                            { #}
+                            <a href="#" class="nav-link dropdown-toggle {% if request.resolver_match.url_name == "user_wish_list" or request.resolver_match.url_name == "order_list" or request.resolver_match.url_name == "order_detail" or request.resolver_match.url_name == "cart_detail" %}active{% endif %}" data-toggle="dropdown">Pages <i class="fa fa-angle-down mt-1"></i></a>
                             <div class="dropdown-menu rounded-0 border-0 m-0 bg-secondary">
                                 <a href="{% url 'carts:cart_detail' %}" class="dropdown-item">Shopping Cart</a>
-                                <a href="checkout.html" class="dropdown-item">Checkout</a>
+                                <a href="{% url 'orders:order_list' %}" class="dropdown-item">My Orders</a>
+                                <a href="{% url 'accounts:user_wish_list' %}" class="dropdown-item">Wishlist</a>
                             </div>
                         </div>
-                        <a href="contact.html" class="nav-item nav-link">Contact</a>
+                        <a href="{% url 'accounts:dashboard' %}" class="nav-item nav-link {% if request.resolver_match.app_name == 'accounts' %}active{% endif %}">My Account</a>
                     </div>
                     <div class="navbar-nav ml-auto py-0 d-none d-lg-block">
                         <a href="{% url 'accounts:user_wish_list' %}" class="btn px-0">
@@ -195,7 +202,8 @@
     <div class="row px-xl-5">
         <div class="col-12">
             <nav class="breadcrumb bg-light mb-30">
-                <a class="breadcrumb-item text-dark" href="#">Home</a>
+                { #}
+                <a class="breadcrumb-item text-dark" href="{% url 'products:product_list' %}">Home</a>
                 {% if request.resolver_match.url_name == 'product_list' %}
                 <a class="breadcrumb-item text-dark">Shop List</a>
                 {% elif request.resolver_match.url_name == 'category_list' %}
@@ -207,14 +215,22 @@
                 {% endfor %}
                 {% endif %}
                 {% if request.resolver_match.url_name == "product_detail" %}
-                <a class="breadcrumb-item text-dark" href="#">Shop Detail</a>
-                <a class="breadcrumb-item text-dark" href="#">{{ product.name }}</a>
+                { #}
+                <a class="breadcrumb-item text-dark" href="{% url 'products:product_list' %}">Shop</a>
+                <a class="breadcrumb-item text-dark" href="{{ product.get_absolute_url }}">{{ product.name }}</a>
                 {% endif %}
                 {% if request.resolver_match.url_name == "user_wish_list" %}
                 <a class="breadcrumb-item text-dark" href="{% url 'accounts:user_wish_list' %}{% querystring %}">Wish List</a>
                 {% endif %}
                 {% if request.resolver_match.url_name == "cart_detail" %}
                 <a class="breadcrumb-item text-dark" href="{% url 'carts:cart_detail' %}{% querystring %}">Cart</a>
+                {% endif %}
+                {% if request.resolver_match.url_name == "order_list" %}
+                <a class="breadcrumb-item text-dark" href="{% url 'orders:order_list' %}">Orders</a>
+                {% endif %}
+                {% if request.resolver_match.url_name == "order_detail" %}
+                <a class="breadcrumb-item text-dark" href="{% url 'orders:order_list' %}">Orders</a>
+                <span class="breadcrumb-item active">Order #{{ order.id|default:object.id }}</span>
                 {% endif %}
             </nav>
         </div>

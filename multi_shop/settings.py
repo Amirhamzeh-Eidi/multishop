@@ -31,7 +31,8 @@ INSTALLED_APPS = [
     #My apps
     'accounts',
     'products',
-    'carts'
+    'carts',
+    'orders',
 ]
 AUTH_USER_MODEL = "accounts.User"
 MIDDLEWARE = [
