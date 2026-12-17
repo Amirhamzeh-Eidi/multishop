@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block main %}
+<div class="container-fluid pt-5 pb-3">
+    <div class="row px-xl-5">
+        <div class="col-12 col-lg-8 mb-4">
+            <div class="bg-light p-4 p-md-5 h-100">
+                <span class="text-primary font-weight-bold text-uppercase">Welcome to MultiShop</span>
+                <h1 class="display-4 mt-2 mb-3">Simple shopping for everyday products</h1>
+                <p class="text-muted mb-4">Browse categories, discover recent products, and shop with a clean and simple experience.</p>
+                <div class="d-flex flex-column flex-sm-row">
+                    <a href="{% url 'products:product_list' %}" class="btn btn-primary py-2 px-4 mb-2 mb-sm-0 mr-sm-2">Shop Now</a>
+                    <a href="{% url 'products:category_list' %}" class="btn btn-outline-dark py-2 px-4">Browse Categories</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-4 mb-4">
+            <div class="bg-primary text-dark p-4 p-md-5 h-100 d-flex flex-column justify-content-center">
+                <h3 class="mb-3">Need help?</h3>
+                <p class="mb-4">Have a question about products or your order? Send us a message and we’ll get back to you.</p>
+                <a href="{% url 'home:contact' %}" class="btn btn-dark py-2 px-4 align-self-start">Contact Us</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid pt-2 pb-3">
+    <div class="row px-xl-5">
+        <div class="col-lg-3 col-md-6 col-sm-12 pb-1">
+            <div class="d-flex align-items-center bg-light mb-4" style="padding: 30px;">
+                <h1 class="fa fa-check text-primary m-0 mr-3"></h1>
+                <h5 class="font-weight-semi-bold m-0">Quality Products</h5>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 col-sm-12 pb-1">
+            <div class="d-flex align-items-center bg-light mb-4" style="padding: 30px;">
+                <h1 class="fa fa-shipping-fast text-primary m-0 mr-2"></h1>
+                <h5 class="font-weight-semi-bold m-0">Fast Shipping</h5>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 col-sm-12 pb-1">
+            <div class="d-flex align-items-center bg-light mb-4" style="padding: 30px;">
+                <h1 class="fas fa-exchange-alt text-primary m-0 mr-3"></h1>
+                <h5 class="font-weight-semi-bold m-0">Easy Returns</h5>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 col-sm-12 pb-1">
+            <div class="d-flex align-items-center bg-light mb-4" style="padding: 30px;">
+                <h1 class="fa fa-phone-volume text-primary m-0 mr-3"></h1>
+                <h5 class="font-weight-semi-bold m-0">Support</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid pt-4 pb-3">
+    <h2 class="section-title position-relative text-uppercase mx-xl-5 mb-4"><span class="bg-secondary pr-3">Categories</span></h2>
+    <div class="row px-xl-5">
+        {% for category in categories %}
+        <div class="col-lg-3 col-md-4 col-sm-6 pb-1">
+            <a class="text-decoration-none" href="{{ category.get_absolute_url }}">
+                <div class="cat-item d-flex align-items-center mb-4 bg-light p-4 h-100">
+                    <div class="overflow-hidden mr-3 d-flex align-items-center justify-content-center bg-white" style="width: 80px; height: 80px;">
+                        <i class="fa fa-th-large fa-2x text-primary"></i>
+                    </div>
+                    <div class="flex-fill">
+                        <h6 class="mb-1">{{ category.name }}</h6>
+                        <small class="text-body">View products</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="bg-light p-4 text-muted">No categories available yet.</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="container-fluid pt-4 pb-3">
+    <div class="d-flex justify-content-between align-items-center mx-xl-5 mb-4">
+        <h2 class="section-title position-relative text-uppercase mb-0"><span class="bg-secondary pr-3">Recent Products</span></h2>
+        <a href="{% url 'products:product_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    <div class="row px-xl-5">
+        {% for product in recent_products %}
+        <div class="col-lg-3 col-md-4 col-sm-6 pb-1">
+            <div class="product-item bg-light mb-4 h-100">
+                <div class="product-img position-relative overflow-hidden">
+                    {% if product.images.first %}
+                    <img class="img-fluid w-100" src="{{ product.images.first.image.url }}" alt="{{ product.name }}" style="height: 260px; object-fit: cover;">
+                    {% else %}
+                    <div class="bg-secondary d-flex align-items-center justify-content-center" style="height: 260px;">
+                        <i class="fa fa-image fa-2x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    <div class="product-action">
+                        <a class="btn btn-outline-dark btn-square" href="{{ product.get_absolute_url }}" title="View product"><i class="fa fa-search"></i></a>
+                    </div>
+                </div>
+                <div class="text-center py-4 px-3">
+                    <a class="h6 text-decoration-none text-truncate d-block" href="{{ product.get_absolute_url }}">{{ product.name }}</a>
+                    {% if product.category %}
+                    <small class="text-muted d-block mt-1">{{ product.category.name }}</small>
+                    {% endif %}
+                    <a href="{{ product.get_absolute_url }}" class="btn btn-sm btn-primary mt-3">View Details</a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="bg-light p-4 text-muted">No products available yet.</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
