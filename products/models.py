@@ -2,7 +2,7 @@ import secrets
 
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
-from django.db.models import Min, Q
+from django.db.models import F, Min, Q
 from django.template.defaultfilters import slugify
 from django.core.exceptions import ValidationError
 from django.urls import reverse
@@ -140,6 +140,15 @@ class ProductVariant(models.Model):
         null=True,
     )
     sku = models.CharField(max_length=50, null=True, blank=True, unique=True)
+    def decrease_stock(self, quantity):
+
+        if quantity < 1:
+            raise ValidationError("Quantity must be at least 1.")
+        updated = ProductVariant.objects.filter(pk=self.pk, stock__gte=quantity).update(stock=F("stock") - quantity)
+        if not updated:
+            raise ValidationError("Not enough stock.")
+        self.refresh_from_db(fields=["stock"])
+        return True
 
     def save(self, *args, **kwargs):
         base = (self.product.slug or "prd").upper()[:8]

@@ -4,34 +4,14 @@ from django.db import transaction
 
 @transaction.atomic
 def delete_category(category):
-
     if category.products.exists():
-        raise ValidationError(
-            "This category has products."
-        )
+        raise ValidationError("This category has products.")
 
     if category.children.exists():
-        raise ValidationError(
-            "This category has subcategories."
-        )
+        raise ValidationError("This category has subcategories.")
 
     category.delete()
 
-
-@transaction.atomic
-def delete_category(category):
-
-    if category.products.exists():
-        raise ValidationError(
-            "This category has products."
-        )
-
-    if category.children.exists():
-        raise ValidationError(
-            "This category has subcategories."
-        )
-
-    category.delete()
 
 def get_category_products(queryset, category):
     children = category.all_children()
