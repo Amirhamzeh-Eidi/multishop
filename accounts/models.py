@@ -58,6 +58,10 @@ class Address(models.Model):
     is_default = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def full_addres(self):
+        return f"{self.full_address}, {self.city.name}, {self.city.province.name}"
+
     def __str__(self):
         return f"{self.recipient_name} - {self.city}"
     class Meta:

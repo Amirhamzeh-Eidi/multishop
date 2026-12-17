@@ -197,8 +197,8 @@ class ChangePhoneView(LoginRequiredMixin, FormView):
         next_url = self.request.POST.get("next")
         if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={self.request.get_host()}):
             return redirect(reverse("accounts:verify_change_phone") + f"?token={otp.token}&next={next_url}")
-        else:
-            return redirect(reverse("accounts:verify_change_phone") + f"?token={otp.token}")
+
+        return redirect(reverse("accounts:verify_change_phone") + f"?token={otp.token}")
 
 class VerifyChangePhoneView(LoginRequiredMixin, FormView):
     form_class = forms.VerifyCodeForm
@@ -255,10 +255,10 @@ class VerifyChangePhoneView(LoginRequiredMixin, FormView):
 class ResendOtpChangePhoneView(LoginRequiredMixin, View):
     def post(self, request):
         next_url = self.request.POST.get("next")
-        print(next_url)
+
         try:
             otp = services.OtpService.resend_otp(token=request.POST.get("token"))
-            print(otp.code)
+
             if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={self.request.get_host()}):
                 return redirect(reverse("accounts:verify_change_phone") + f"?token={otp.token}&next={next_url}")
             return redirect(reverse("accounts:verify_change_phone") + f"?token={otp.token}")
