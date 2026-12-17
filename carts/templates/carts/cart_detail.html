@@ -131,14 +131,6 @@
                 {% endif %}
             </div>
             <div class="col-12 col-lg-4">
-                <form class="mb-4" action="">
-                    <div class="input-group">
-                        <input type="text" class="form-control border-0 p-3 p-md-4" placeholder="Coupon Code" aria-label="Coupon Code">
-                        <div class="input-group-append">
-                            <button class="btn btn-primary" type="submit">Apply Coupon</button>
-                        </div>
-                    </div>
-                </form>
                 {% with default_address=request.user.addresses.all|dictsort:"is_default"|last %}
                 <div class="bg-light p-3 p-md-4 mb-4">
                     <h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Shipping Address</span></h5>
@@ -192,7 +184,12 @@
                             <h5>Total</h5>
                             <h5>${{ object.grand_total }}</h5>
                         </div>
-                        <button class="btn btn-block btn-primary font-weight-bold my-3 py-3">Proceed To Checkout</button>
+                        <form action="{% url 'orders:order_checkout' %}" method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="address_id" value="{% if default_address %}{{ default_address.id }}{% endif %}">
+                            <input type="hidden" name="cart_id" value="{{ cart.id }}">
+                            <button class="btn btn-block btn-primary font-weight-bold my-3 py-3" type="submit">Proceed To Checkout</button>
+                        </form>
                     </div>
                 </div>
             </div>

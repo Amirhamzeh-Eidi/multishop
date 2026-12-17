@@ -16,12 +16,13 @@ from accounts.models import Address
 class CartDetailView(LoginRequiredMixin, DetailView):
     model = models.Cart
     def get_object(self, queryset=None):
+        cart, _ = self.model.objects.get_or_create(user=self.request.user)
         cart = self.model.objects.prefetch_related(
             Prefetch(
                 "items",
                 queryset=models.CartItem.objects.select_related(
                     "variant",
-                    "variant__product"
+                    "variant__product",
                 ).prefetch_related(
                     "variant__variant_attributes__attribute",
                     "variant__variant_attributes__value",
@@ -31,20 +32,17 @@ class CartDetailView(LoginRequiredMixin, DetailView):
                         precision=2,
                         output_field=FloatField(),
                     )
-                )
+                ),
             )
-        ).get(user=self.request.user)
-        cart.total = sum(
-            (Decimal(str(item.line_total)) for item in cart.items.all()),
-            Decimal("0"),
-        )
+        ).get(pk=cart.pk)
+        cart.total = sum((Decimal(str(item.line_total)) for item in cart.items.all()), Decimal("0.00"))
         cart.shipping = services.shipping_cost()
         cart.grand_total = cart.total + cart.shipping
         return cart
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        default_address = Address.objects.filter(user=self.request.user, is_default=True)
-        if default_address.exists():
+        default_address = Address.objects.filter(user=self.request.user, is_default=True).first()
+        if default_address:
             context["default_address"] = default_address
         return context
 class ManageCartItemView(LoginRequiredMixin, View):
