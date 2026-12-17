@@ -1,6 +1,9 @@
-from django.views.generic import TemplateView
+from django.contrib import messages
+from django.urls import reverse_lazy
+from django.views.generic import FormView, TemplateView
 
 from products.models import Category, Product
+from .forms import ContactForm
 
 
 class HomeView(TemplateView):
@@ -18,5 +21,16 @@ class HomeView(TemplateView):
         return context
 
 
-class ContactView(TemplateView):
+class ContactView(FormView):
     template_name = "home/contact.html"
+    form_class = ContactForm
+    success_url = reverse_lazy("home:contact")
+
+    def form_valid(self, form):
+        form.save()
+        messages.success(self.request, "Your message has been sent.")
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(self.request, "Please correct the errors below.")
+        return super().form_invalid(form)
