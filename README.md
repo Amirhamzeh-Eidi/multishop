@@ -37,15 +37,6 @@ It includes product catalog browsing, variant-based products, cart management, c
 - `orders/` — checkout and order history
 - `templates/` / `static/` — shared templates and static assets
 
-## Screenshots
-
-Add your screenshots to `docs/screenshots/` and update the paths below.
-
-![Home / Product List](docs/screenshots/home.png)
-![Product Detail](docs/screenshots/product-detail.png)
-![Cart](docs/screenshots/cart.png)
-![Orders](docs/screenshots/orders.png)
-
 ## Getting Started
 
 ### 1. Clone the repository
@@ -111,7 +102,7 @@ Admin panel: `http://127.0.0.1:8000/admin/`
 - This project uses SQLite by default (`db.sqlite3`) for local development.
 - Uploaded media files are stored in `media/`.
 - Static files are served from `static/` during development.
-- Some settings are currently development-oriented (e.g. `DEBUG=True`, hardcoded secret key) and should be configured via environment variables before production deployment.
+- Security settings are read from the environment: `DJANGO_SECRET_KEY`, `DJANGO_DEBUG` (default `True`), and `DJANGO_ALLOWED_HOSTS` (comma-separated, default `localhost,127.0.0.1`). Set all three before deploying; with `DJANGO_DEBUG=False`, a real `DJANGO_SECRET_KEY` is required.
 
 ## License
 
