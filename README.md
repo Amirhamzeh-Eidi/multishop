@@ -3,6 +3,8 @@
 A Django-based e-commerce sample project built as a learning/portfolio project.  
 It includes product catalog browsing, variant-based products, cart management, checkout, and user account features.
 
+**Repository:** https://github.com/Amirhamzeh-Eidi/multishop
+
 ## Features
 
 - **Custom user accounts**
@@ -42,7 +44,7 @@ It includes product catalog browsing, variant-based products, cart management, c
 ### 1. Clone the repository
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/Amirhamzeh-Eidi/multishop.git
 cd multishop
 ```
 
